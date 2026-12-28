@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block base_body_content %}
+	{% include "extends/navbar.html" %}
+	<div class="app-shell">
+		{% include "extends/sidebar.html" %}
+		<main id="main" class="app-content">
+			<header class="page-header guild-page-header">
+				<div class="editor-identity">
+					{% set icon = info.get("icon") %}
+					{% if icon %}
+						<img class="guild-icon" src="https://cdn.discordapp.com/icons/{{ id }}/{{ icon }}.{{ 'gif' if icon.startswith('a_') else 'png' }}?size=128" alt="" width="52" height="52">
+					{% else %}
+						<span class="guild-icon guild-initials" aria-hidden="true">{{ (info.get("name") or id)[:2]|upper }}</span>
+					{% endif %}
+					<div class="editor-identity-text">
+						<p class="eyebrow"><a href="/dash">Dashboard</a> <span aria-hidden="true">/</span> Overview</p>
+						<h1>{{ info.get("name") }}</h1>
+						<p class="guild-id"><span>Server ID</span> <code>{{ id }}</code></p>
+					</div>
+				</div>
+				<div class="page-header-actions">
+					<a class="btn btn-blurple" href="/dash/{{ id }}/config"><i class="fas fa-sliders" aria-hidden="true"></i> Manage config</a>
+				</div>
+			</header>
+			<div class="overview-grid">
+			<div class="card app-card mb-4">
+				<div class="card-header">Guild Widget</div>
+				<div class="card-body">
+					{% if info.get("widget_enabled") %}
+						<iframe src="https://discord.com/widget?id={{ id }}&theme=dark" width="350" height="500" allowtransparency="true" frameborder="0" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"></iframe>
+					{% else %}
+						<div class="empty-state empty-state-compact"><span class="empty-icon"><i class="fab fa-discord" aria-hidden="true"></i></span><p class="mb-0 text-muted">Widget not enabled</p></div>
+					{% endif %}
+				</div>
+			</div>
+
+			<div class="card app-card">
+				<div class="card-header">Guild Info</div>
+				<div class="card-body table-responsive">
+					<table class="table">
+						<tbody>
+							<tr><th>ID</th><td>{{ id }}</td></tr>
+							<tr><th>Name</th><td>{{ info.get("name") }}</td></tr>
+							<tr><th>Owner</th><td>{{ info.get("owner_id") }}</td></tr>
+							<tr><th>Members</th><td>{{ info.get("approximate_member_count", "Unknown") }}</td></tr>
+							<tr>
+								<th>Icon</th>
+								<td>
+									{% set icon = info.get("icon") %}
+									{% if icon %}
+										<img class="guild-asset" src="https://cdn.discordapp.com/icons/{{ id }}/{{ icon }}.png" alt="">
+									{% else %}
+										<span class="text-muted">No icon</span>
+									{% endif %}
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+			</div>
+		</main>
+	</div>
+{% endblock %}

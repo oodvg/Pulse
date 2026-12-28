@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}<title>Dashboard · Pulse</title>{% endblock %}
+
+{% block base_body_content %}
+	{% include "extends/navbar.html" %}
+	<div class="app-shell">
+		{% include "extends/sidebar.html" %}
+		<main id="main" class="app-content">
+			<header class="page-header">
+				<div>
+					<p class="eyebrow">Your servers</p>
+					<h1>Dashboard</h1>
+					{% if is_global_admin %}
+						<p class="lede">Global Admin access: every server Pulse is in.</p>
+					{% else %}
+						<p class="lede">Servers you can manage with this bot.</p>
+					{% endif %}
+				</div>
+				<div class="page-header-actions">
+					{% if guilds %}
+						<label class="search-field">
+							<i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+							<input type="search" id="guild-search" placeholder="Filter servers…" aria-label="Filter servers" autocomplete="off">
+						</label>
+					{% endif %}
+					<a class="btn btn-ghost" href="/api/invite" target="_blank" rel="noopener"><i class="fas fa-plus" aria-hidden="true"></i> Add to a server</a>
+				</div>
+			</header>
+
+			{% if guilds %}
+				<p class="guild-count"><span id="guild-visible-count">{{ guilds|length }}</span> server{{ '' if guilds|length == 1 else 's' }}</p>
+				<div class="guild-grid" id="guild-grid">
+					{% for guild in guilds %}
+						{% set gid = guild.get("id")|string %}
+						{% set gname = guild.get("name") or gid %}
+						{% set icon = guild.get("icon") %}
+						{% set configured = gid in (configured_guilds or []) %}
+						<article class="guild-card" data-guild-name="{{ gname|lower }}" data-guild-id="{{ gid }}">
+							<div class="guild-card-top">
+								{% if icon %}
+									<img class="guild-icon" src="https://cdn.discordapp.com/icons/{{ gid }}/{{ icon }}.{{ 'gif' if icon.startswith('a_') else 'png' }}?size=128" alt="" width="56" height="56" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">
+									<span class="guild-icon guild-initials" aria-hidden="true" hidden>{{ gname[:2]|upper }}</span>
+								{% else %}
+									<span class="guild-icon guild-initials" aria-hidden="true">{{ gname[:2]|upper }}</span>
+								{% endif %}
+								{% if configured %}
+									<span class="status-badge status-configured"><i class="fas fa-circle-check" aria-hidden="true"></i> Configured</span>
+								{% else %}
+									<span class="status-badge status-ready"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Ready to configure</span>
+								{% endif %}
+							</div>
+							<h2 class="guild-name" title="{{ gname }}">{{ gname }}</h2>
+							<p class="guild-id"><span>ID</span> <code>{{ gid }}</code></p>
+							<div class="guild-card-actions action-row">
+								<a class="btn btn-sm btn-blurple" href="/dash/{{ gid }}/config"><i class="fas fa-sliders" aria-hidden="true"></i> {{ 'Manage' if configured else 'Configure' }}</a>
+								<a class="btn btn-sm btn-ghost" href="/dash/{{ gid }}">Overview</a>
+							</div>
+							<nav class="guild-card-links" aria-label="{{ gname }} sections">
+								<a href="/dash/{{ gid }}/tickets"><i class="fas fa-ticket" aria-hidden="true"></i> Tickets</a>
+								<a href="/dash/{{ gid }}/leveling"><i class="fas fa-chart-line" aria-hidden="true"></i> Leveling</a>
+								<a href="/dash/{{ gid }}/infractions"><i class="fas fa-gavel" aria-hidden="true"></i> Infractions</a>
+								<a href="/dash/{{ gid }}/leaderboard"><i class="fas fa-medal" aria-hidden="true"></i> Leaderboard</a>
+							</nav>
+						</article>
+					{% endfor %}
+				</div>
+				<p class="empty-state d-none" id="guild-no-match">No servers match that filter.</p>
+			{% else %}
+				<div class="empty-state">
+					<span class="empty-icon"><i class="fas fa-server" aria-hidden="true"></i></span>
+					<h2>No manageable servers were found for this account.</h2>
+					<p class="lede">You need Administrator or Manage Server permission in a server where Pulse is installed. If Pulse isn't in your server yet, invite it and try again.</p>
+					<div class="hero-actions">
+						<a class="btn btn-blurple" href="/api/invite" target="_blank" rel="noopener"><i class="fab fa-discord" aria-hidden="true"></i> Invite Pulse</a>
+						<a class="btn btn-ghost" href="/docs"><i class="fas fa-book-open" aria-hidden="true"></i> Read the docs</a>
+					</div>
+				</div>
+			{% endif %}
+		</main>
+	</div>
+{% endblock %}
+
+{% block scripts %}
+	<script>
+		(function () {
+			var input = document.getElementById("guild-search");
+			if (!input) return;
+			var cards = Array.prototype.slice.call(document.querySelectorAll("#guild-grid .guild-card"));
+			var counter = document.getElementById("guild-visible-count");
+			var none = document.getElementById("guild-no-match");
+			input.addEventListener("input", function () {
+				var q = input.value.trim().toLowerCase();
+				var shown = 0;
+				cards.forEach(function (card) {
+					var hit = !q || card.dataset.guildName.indexOf(q) !== -1 || card.dataset.guildId.indexOf(q) !== -1;
+					card.hidden = !hit;
+					if (hit) shown++;
+				});
+				if (counter) counter.textContent = shown;
+				if (none) none.classList.toggle("d-none", shown !== 0);
+			});
+		})();
+	</script>
+{% endblock %}

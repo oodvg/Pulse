@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block base_body_content %}
+	{% include "extends/navbar.html" %}
+	<div class="app-shell">
+		{% include "extends/sidebar.html" %}
+		<main id="main" class="app-content">
+			<header class="page-header"><div><p class="eyebrow"><a href="/dash">Dashboard</a> <span aria-hidden="true">/</span> <a href="/dash/{{ id }}">Server</a></p><h1>Leveling</h1><p class="lede">XP gain, announcements and level role rewards. <a href="/dash/{{ id }}/leaderboard">View leaderboard</a></p></div></header>
+			<div id="leveling-success" class="alert alert-success d-none" role="alert">Leveling settings saved.</div>
+			<div id="leveling-error" class="alert alert-danger d-none" role="alert">Could not save leveling settings.</div>
+
+			<div class="card app-card mb-4">
+				<div class="card-header">Leveling settings</div>
+				<div class="card-body">
+					<form id="leveling-settings" class="ticket-form">
+						<label class="form-check mb-3">
+							<input class="form-check-input" type="checkbox" name="enabled" {% if settings.enabled %}checked{% endif %}>
+							<span class="form-check-label">Enable XP and leveling</span>
+						</label>
+						<div class="mb-3">
+							<label class="form-label" for="xp_min">Minimum XP per message</label>
+							<input class="form-control" id="xp_min" name="xp_min" type="number" min="0" value="{{ settings.xp_min }}">
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="xp_max">Maximum XP per message</label>
+							<input class="form-control" id="xp_max" name="xp_max" type="number" min="0" value="{{ settings.xp_max }}">
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="cooldown">Cooldown seconds</label>
+							<input class="form-control" id="cooldown" name="cooldown" type="number" min="0" value="{{ settings.cooldown }}">
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="ignored_channels">Ignored channel IDs</label>
+							<input class="form-control" id="ignored_channels" name="ignored_channels" value="{{ ignored_channels }}" placeholder="Comma-separated channel IDs">
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="ignored_roles">Ignored role IDs</label>
+							<input class="form-control" id="ignored_roles" name="ignored_roles" value="{{ ignored_roles }}" placeholder="Comma-separated role IDs">
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="announce_mode">Level-up announcement</label>
+							<select class="form-select" id="announce_mode" name="announce_mode">
+								<option value="none" {% if announce_mode == "none" %}selected{% endif %}>None</option>
+								<option value="current" {% if announce_mode == "current" %}selected{% endif %}>Current channel</option>
+								<option value="channel" {% if announce_mode == "channel" %}selected{% endif %}>Specific channel</option>
+							</select>
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="announce_channel_id">Announcement channel ID</label>
+							<input class="form-control" id="announce_channel_id" name="announce_channel_id" value="{{ announce_channel_id }}" placeholder="Required when announcing in a specific channel">
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="role_rewards">Level role rewards</label>
+							<input class="form-control" id="role_rewards" name="role_rewards" value="{{ role_rewards }}" placeholder="5:roleId, 10:roleId">
+						</div>
+						<button type="submit" class="btn btn-blurple">Save leveling settings</button>
+					</form>
+				</div>
+			</div>
+		</main>
+	</div>
+{% endblock %}
+
+{% block scripts %}
+	<script>
+		const guildId = "{{ id }}";
+		document.getElementById("leveling-settings").addEventListener("submit", async function(event) {
+			event.preventDefault();
+			document.getElementById("leveling-success").classList.add("d-none");
+			document.getElementById("leveling-error").classList.add("d-none");
+			const announceMode = document.querySelector("[name=announce_mode]").value;
+			const announceChannelId = document.querySelector("[name=announce_channel_id]").value.trim();
+			const payload = {
+				enabled: document.querySelector("[name=enabled]").checked,
+				xp_min: document.querySelector("[name=xp_min]").value,
+				xp_max: document.querySelector("[name=xp_max]").value,
+				cooldown: document.querySelector("[name=cooldown]").value,
+				ignored_channels: document.querySelector("[name=ignored_channels]").value,
+				ignored_roles: document.querySelector("[name=ignored_roles]").value,
+				announce_channel: announceMode === "channel" ? announceChannelId : announceMode,
+				role_rewards: document.querySelector("[name=role_rewards]").value
+			};
+			const response = await fetch(`/api/${guildId}/leveling`, {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(payload)
+			});
+			document.getElementById(response.ok ? "leveling-success" : "leveling-error").classList.remove("d-none");
+		});
+	</script>
+{% endblock %}

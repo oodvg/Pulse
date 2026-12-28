@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}<title>{{ code }} · {{ title }} · Pulse</title>{% endblock %}
+
+{% block base_body_content %}
+	{% include "extends/navbar.html" %}
+	<main id="main" class="error-shell">
+		<section class="error-card" aria-labelledby="error-title">
+			<img class="brand-logo" src="/static/img/logo.svg" width="64" height="64" alt="Pulse waveform logo">
+			<p class="error-code">{{ code }}</p>
+			<h1 id="error-title">{{ title }}</h1>
+			<p class="lede">{{ message }}</p>
+			<div class="hero-actions">
+				{% if code == 403 %}
+					<a class="btn btn-blurple" href="/dash"><i class="fas fa-gauge-high" aria-hidden="true"></i> Back to Dashboard</a>
+				{% else %}
+					<a class="btn btn-blurple" href="/"><i class="fas fa-house" aria-hidden="true"></i> Home</a>
+				{% endif %}
+				<a class="btn btn-ghost" href="/docs"><i class="fas fa-book-open" aria-hidden="true"></i> Documentation</a>
+			</div>
+		</section>
+	</main>
+{% endblock %}

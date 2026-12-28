@@ -1,0 +1,227 @@
+# Pulse — Advanced guild configuration
+# A full-featured community server: split mod/server logs, strikes, ping mute,
+# nickname requests, tickets, leveling, starboard, suggestions, self-role
+# panels, honeypot, roles and lockdowns.
+# Replace every placeholder ID with a real Discord ID (unquoted).
+
+nickname: Pulse
+
+web:
+  111111111111111111: 0    # owner / dashboard editor
+  111111111111111121: 1    # a trusted helper (view only)
+
+access_control:
+  111111111111111112:      # Admin role ID
+    level: 100
+    overwrites: {}
+  111111111111111113:      # Moderator role ID
+    level: 90
+    overwrites:
+      lockdown start: true # let moderators start lockdowns (normally admin-only)
+  111111111111111122:      # Helper / trial-mod role ID
+    level: 10
+    overwrites: {}
+  everyone:
+    level: 0
+
+infractions:
+  mute_role: 111111111111111114   # Muted role ID
+  ban_purge_days: 7
+  dm_on_action: true         # DM members when warned, muted, kicked or banned (default true)
+  dm_show_moderator: true    # include the moderator in that DM (default true)
+
+lockdown:
+  locked_role: everyone    # role that loses send_messages during a lockdown
+  whitelist:
+    - 111111111111111112   # Admin role ID
+    - 111111111111111113   # Moderator role ID
+
+logs:
+  222222222222222221:      # #mod-logs
+    - MEMBER_BAN
+    - MEMBER_TEMPBAN
+    - MEMBER_BAN_EXPIRE
+    - MEMBER_UNBAN
+    - MEMBER_KICK
+    - MEMBER_MUTE
+    - MEMBER_REMUTE
+    - MEMBER_TEMPMUTE
+    - MEMBER_MUTE_EXPIRE
+    - MEMBER_UNMUTE
+    - MEMBER_WARN
+    - LOCKDOWN
+    - LOCKDOWN_TEMP
+    - LOCKDOWN_EXPIRE
+    - LOCKDOWN_CANCEL
+  222222222222222222:      # #server-logs
+    - MESSAGE_EDIT
+    - MESSAGE_DELETE
+    - MESSAGE_BULK_DELETE
+    - MEMBER_JOIN
+    - MEMBER_LEAVE
+    - ROLE_CREATE
+    - ROLE_DELETE
+    - CHANNEL_CREATE
+    - CHANNEL_DELETE
+    - NICKNAME_ADD
+    - NICKNAME_CHANGE
+    - NICKNAME_REMOVE
+
+anti_spam:
+  enabled: true
+  action: 2
+  duration: 1800
+  count: 5
+  threshold: 5
+  ignored_roles: [111111111111111112, 111111111111111113]
+  ignored_channels: []
+
+anti_ping_spam:
+  enabled: true
+  action: 2
+  duration: 1800
+  count: 5
+  threshold: 5
+  ignored_roles: [111111111111111112, 111111111111111113]
+  ignored_channels: []
+
+anti_invite:
+  enabled: true
+  action: 3
+  duration: null
+  whitelist: []
+  ignored_roles: [111111111111111112, 111111111111111113]
+  ignored_channels: []
+
+strikes:                   # escalating warnings
+  enabled: true
+  window_days: 30          # null or 0 = count all-time warnings
+  thresholds:              # fires when the active strike count exactly reaches the key
+    3:
+      action: mute         # mute | kick | ban
+      duration: 3600
+    5:
+      action: kick
+    7:
+      action: ban
+
+ping_mute:                 # mute members who ping a protected role
+  enabled: true
+  protected_roles:
+    - 111111111111111123   # Owner role ID
+  duration: 600            # 10 minutes
+  ignore_replies: true     # reply-pings don't count
+  ignored_roles:
+    - 111111111111111112
+    - 111111111111111113
+  ignored_channels: []
+  reason: "Pinged a protected role"
+
+nickname_requests:
+  enabled: true
+  review_channel: 222222222222222227   # #nick-requests
+  staff_roles:
+    - 111111111111111112
+    - 111111111111111113
+  allowed_roles: []        # empty = anyone may request
+  only_when_disallowed: true
+  cooldown: 300
+  min_length: 2
+  max_length: 32
+
+tickets:
+  enabled: true
+  category: 444444444444444441       # Tickets category ID
+  staff_roles:
+    - 111111111111111112
+    - 111111111111111113
+  log_channel: 222222222222222225    # #ticket-logs
+  panel_channel: 222222222222222226  # #support
+  welcome_message: Thanks for opening a ticket! A staff member will be with you shortly.
+  panel_message: Need help? Click the button below to open a private support ticket.
+  max_open_per_user: 1
+
+leveling:
+  enabled: true
+  xp_min: 15
+  xp_max: 25
+  cooldown: 60
+  ignored_channels: []
+  ignored_roles: []
+  announce_channel: current          # "current", "none", or a channel ID
+  role_rewards:
+    5: 111111111111111119            # Level 5 role ID
+    10: 111111111111111120           # Level 10 role ID
+
+starboard:
+  enabled: true
+  emoji: ⭐
+  required_stars: 3
+  channel: 222222222222222223        # #starboard
+  ignored_roles: []
+  ignored_channels: []
+
+suggestions:               # members post suggestions with -suggest; staff review with buttons
+  channel: 222222222222222229        # #suggestions
+  staff_roles:
+    - 111111111111111112
+    - 111111111111111113
+  allow_threads: true      # start a discussion thread on each suggestion
+  dm_author: true          # DM the author when staff change the status
+
+self_roles:                # post with -rolepanel post <name>, or build panels with -rolepanel create
+  panels:
+    colors:
+      title: Pick your color
+      description: Choose the colors you like.
+      mode: buttons          # buttons | dropdown
+      roles:
+        - role_id: 111111111111111129
+          label: Red
+          emoji: "🔴"
+          style: danger
+        - role_id: 111111111111111130
+          label: Blue
+          emoji: "🔵"
+          style: primary
+    pronouns:
+      title: Pronouns
+      mode: dropdown
+      single: false          # true = only one role from this panel
+      roles:
+        - role_id: 111111111111111131
+          label: she/her
+        - role_id: 111111111111111132
+          label: he/him
+        - role_id: 111111111111111133
+          label: they/them
+
+honeypot:                  # trap channel for compromised accounts and spam bots
+  channel: 222222222222222230        # #honeypot (required to enable); keep it visible so spam bots find it
+  action: softban          # softban (default) | ban | kick | mute
+  delete_message_seconds: 3600   # ban/softban: wipe this user's messages from the last hour
+  ignored_roles:
+    - 111111111111111112
+    - 111111111111111113
+  dm_user: true            # DM the user before acting
+
+reports:                   # member reports: -report <@member|user_id|message_link> <reason>
+  channel: 222222222222222231        # staff report queue channel ID (required to enable)
+  staff_roles:             # optional extra roles that may claim, resolve or dismiss reports
+    - 111111111111111112
+    - 111111111111111113
+  ping_staff: false        # ping staff_roles on each new report
+  dm_reporter: true        # DM the reporter when staff resolve or dismiss their report
+  delete_command: true     # delete the member's -report message for privacy (needs Manage Messages)
+  cooldown_seconds: 60     # per-user cooldown between reports
+
+auto_roles:
+  111111111111111115:      # Member role ID
+    - HUMAN
+  111111111111111116:      # Bot role ID
+    - BOT
+
+persistent_roles:
+  enabled: true
+  whitelist:
+    - 111111111111111114   # Muted role ID (stops mute evasion by leaving)

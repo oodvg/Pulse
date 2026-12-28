@@ -1,0 +1,22 @@
+<aside class="app-sidebar">
+	<nav class="sidebar-nav" aria-label="Dashboard sections">
+		<p class="sidebar-label">Workspace</p>
+		<a href="/dash" class="{% if (nav_path or '') == '/dash' %}is-active{% endif %}"><i class="fas fa-server" aria-hidden="true"></i> <span>Dashboard</span></a>
+		{% if is_owner %}
+			<a href="/dash/admin" class="{% if (nav_path or '').startswith('/dash/admin') or (nav_path or '').startswith('/dash/gate') %}is-active{% endif %}"><i class="fas fa-shield-halved" aria-hidden="true"></i> <span>Gate</span></a>
+		{% endif %}
+		{% if id is defined %}
+			<p class="sidebar-label">Server</p>
+			<a href="/dash/{{ id }}" class="{% if (nav_path or '') == '/dash/' ~ id %}is-active{% endif %}"><i class="fas fa-circle-info" aria-hidden="true"></i> <span>Overview</span></a>
+			<a href="/dash/{{ id }}/config" class="{% if (nav_path or '').endswith('/config') %}is-active{% endif %}"><i class="fas fa-sliders" aria-hidden="true"></i> <span>Config</span></a>
+			<a href="/dash/{{ id }}/tickets" class="{% if (nav_path or '').endswith('/tickets') %}is-active{% endif %}"><i class="fas fa-ticket" aria-hidden="true"></i> <span>Tickets</span></a>
+			<a href="/dash/{{ id }}/leveling" class="{% if (nav_path or '').endswith('/leveling') %}is-active{% endif %}"><i class="fas fa-chart-line" aria-hidden="true"></i> <span>Leveling</span></a>
+			<a href="/dash/{{ id }}/infractions" class="{% if (nav_path or '').endswith('/infractions') %}is-active{% endif %}"><i class="fas fa-gavel" aria-hidden="true"></i> <span>Infractions</span></a>
+			<a href="/dash/{{ id }}/leaderboard" class="{% if (nav_path or '').endswith('/leaderboard') %}is-active{% endif %}"><i class="fas fa-medal" aria-hidden="true"></i> <span>Leaderboard</span></a>
+		{% endif %}
+		<p class="sidebar-label">Resources</p>
+		<a href="/docs"><i class="fas fa-book-open" aria-hidden="true"></i> <span>Docs</span></a>
+		<a href="/docs#examples"><i class="fas fa-file-code" aria-hidden="true"></i> <span>Example configs</span></a>
+		<a href="https://github.com/captain-discord/captain" target="_blank" rel="noopener"><i class="fas fa-code-branch" aria-hidden="true"></i> <span>Upstream project</span></a>
+	</nav>
+</aside>

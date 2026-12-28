@@ -1,0 +1,53 @@
+# Pulse — Basic guild configuration
+# A minimal starter for a new server. Replace every placeholder ID with a real
+# Discord ID and leave IDs unquoted so YAML reads them as integers.
+
+nickname: Pulse            # nickname Pulse uses in this server
+
+web:                       # dashboard access for users without Manage Server
+  111111111111111111: 0    # your Discord user ID (0 = view & edit, 1 = view only)
+
+access_control:
+  111111111111111112:      # Admin role ID
+    level: 100
+    overwrites: {}
+  111111111111111113:      # Moderator role ID
+    level: 90
+    overwrites: {}
+  everyone:
+    level: 0
+
+infractions:
+  mute_role: 111111111111111114   # Muted role ID
+  ban_purge_days: 7               # days of messages to delete when banning (0-7)
+
+logs:
+  222222222222222221:      # #mod-logs channel ID
+    - MEMBER_BAN
+    - MEMBER_UNBAN
+    - MEMBER_KICK
+    - MEMBER_MUTE
+    - MEMBER_UNMUTE
+    - MEMBER_WARN
+    - MESSAGE_DELETE
+
+anti_spam:
+  enabled: true
+  action: 2                # 0 ban, 1 kick, 2 mute, 3 warn, 4 do nothing
+  duration: 1800           # seconds (30 minutes), used for ban/mute actions
+  count: 5                 # messages ...
+  threshold: 5             # ... within this many seconds
+  ignored_roles:
+    - 111111111111111112
+    - 111111111111111113
+  ignored_channels: []
+
+anti_invite:
+  enabled: true
+  action: 3                # warn
+  duration: null
+  whitelist: []            # allowed invite codes, without discord.gg/
+  ignored_roles:
+    - 111111111111111112
+    - 111111111111111113
+  ignored_channels: []

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}<title>Config · {{ guild_name or id }} · Pulse</title>{% endblock %}
+
+{% block base_body_content %}
+	{% include "extends/navbar.html" %}
+	<div class="app-shell">
+		{% include "extends/sidebar.html" %}
+		<main id="main" class="app-content">
+			<header class="editor-header">
+				<div class="editor-identity">
+					{% if guild_icon %}
+						<img class="guild-icon" src="https://cdn.discordapp.com/icons/{{ id }}/{{ guild_icon }}.{{ 'gif' if guild_icon.startswith('a_') else 'png' }}?size=128" alt="" width="52" height="52" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">
+						<span class="guild-icon guild-initials" aria-hidden="true" hidden>{{ (guild_name or id)[:2]|upper }}</span>
+					{% else %}
+						<span class="guild-icon guild-initials" aria-hidden="true">{{ (guild_name or id)[:2]|upper }}</span>
+					{% endif %}
+					<div class="editor-identity-text">
+						<p class="eyebrow"><a href="/dash">Dashboard</a> <span aria-hidden="true">/</span> Configuration Editor</p>
+						<h1><a class="editor-guild-link" href="/dash/{{ id }}">{{ guild_name or id }}</a></h1>
+						<p class="guild-id"><span>Server ID</span> <code>{{ id }}</code></p>
+					</div>
+				</div>
+				<div class="editor-actions">
+					<div class="btn-group-soft" role="group" aria-label="Editor helpers">
+						<button type="button" class="btn btn-sm btn-ghost" id="copy-yaml"><i class="fas fa-copy" aria-hidden="true"></i> Copy YAML</button>
+						<button type="button" class="btn btn-sm btn-ghost" id="download-yaml"><i class="fas fa-download" aria-hidden="true"></i> Download Backup</button>
+						<button type="button" class="btn btn-sm btn-ghost" id="reset-yaml"><i class="fas fa-rotate-left" aria-hidden="true"></i> Reset</button>
+					</div>
+					<button type="button" class="btn btn-blurple" id="save-config" onclick="updateConfig('{{ id }}')">
+						<i class="fas fa-check" aria-hidden="true"></i> Save Changes
+					</button>
+				</div>
+			</header>
+
+			<div class="editor-links">
+				<a href="/docs"><i class="fas fa-book-open" aria-hidden="true"></i> Docs</a>
+				<span class="editor-links-sep" aria-hidden="true">·</span>
+				<span class="editor-links-label">Example configs:</span>
+				<a href="/docs/examples/basic.yml">Basic</a>
+				<a href="/docs/examples/advanced.yml">Advanced</a>
+				<a href="/docs/examples/technical.yml">Technical</a>
+			</div>
+
+			<div class="toast-stack" aria-live="polite">
+				<div id="success" class="alert alert-success d-none" role="status"><i class="fas fa-circle-check" aria-hidden="true"></i> All of your changes have been saved.</div>
+				<div id="error" class="alert alert-danger d-none" role="alert"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Something went wrong when trying to save your changes.</div>
+				<div id="malformed-config" class="alert alert-danger d-none" role="alert"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> The server rejected this YAML. Check the syntax and try again.</div>
+				<div id="not-editor" class="alert alert-danger d-none" role="alert"><i class="fas fa-lock" aria-hidden="true"></i> Only editors and server managers can change the guild config.</div>
+				<div id="yaml-warning" class="alert alert-warning d-none" role="status"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> <span id="yaml-warning-text"></span></div>
+				<div id="helper-status" class="alert alert-info d-none" role="status"><i class="fas fa-circle-info" aria-hidden="true"></i> <span id="helper-status-text"></span></div>
+			</div>
+
+			<div class="editor-layout">
+				<section class="editor-panel" aria-label="YAML editor">
+					<div class="editor-toolbar">
+						<span class="editor-file"><i class="fas fa-file-code" aria-hidden="true"></i> guild-{{ id }}.yml</span>
+						<span class="editor-state" id="editor-state" data-state="saved"><span class="editor-state-dot" aria-hidden="true"></span><span id="editor-state-text">Saved</span></span>
+					</div>
+					<div id="e">{{ config }}</div>
+					<div class="editor-statusbar">
+						<span id="editor-cursor">Ln 1, Col 1</span>
+						<span id="editor-lines">0 lines</span>
+						<span class="editor-hint"><kbd>Tab</kbd> indents 2 spaces · <kbd>Ctrl</kbd>+<kbd>S</kbd> saves</span>
+					</div>
+				</section>
+
+				<aside class="quick-ref">
+					<details open>
+						<summary><i class="fas fa-lightbulb" aria-hidden="true"></i> Quick reference</summary>
+						<div class="quick-ref-body">
+							<h3>Access levels</h3>
+							<ul class="ref-list">
+								<li><code>50</code> Helper</li>
+								<li><code>90</code> Mod</li>
+								<li><code>100</code> Admin</li>
+							</ul>
+							<pre class="ref-snippet"><code>access_control:
+  ROLE_ID:
+    level: 90
+    overwrites: {}</code></pre>
+
+							<h3>Auto-mod actions</h3>
+							<ul class="ref-list ref-list-grid">
+								<li><code>0</code> ban</li>
+								<li><code>1</code> kick</li>
+								<li><code>2</code> mute</li>
+								<li><code>3</code> warn</li>
+								<li><code>4</code> none</li>
+							</ul>
+
+							<h3>Tips</h3>
+							<ul class="ref-tips">
+								<li>Leave Discord IDs unquoted so YAML reads them as integers.</li>
+								<li>Indent with spaces only; tabs are not valid YAML indentation.</li>
+								<li>Delete a section or set <code>enabled: false</code> to turn a module off.</li>
+								<li>Download a backup before large edits.</li>
+							</ul>
+
+							<h3>Example configs</h3>
+							<div class="ref-examples">
+								<a class="btn btn-sm btn-ghost" href="/docs/examples/basic.yml"><i class="fas fa-download" aria-hidden="true"></i> Basic</a>
+								<a class="btn btn-sm btn-ghost" href="/docs/examples/advanced.yml"><i class="fas fa-download" aria-hidden="true"></i> Advanced</a>
+								<a class="btn btn-sm btn-ghost" href="/docs/examples/technical.yml"><i class="fas fa-download" aria-hidden="true"></i> Technical</a>
+							</div>
+							<p class="ref-more"><a href="/docs#examples">View examples in the docs <i class="fas fa-arrow-right" aria-hidden="true"></i></a></p>
+						</div>
+					</details>
+				</aside>
+			</div>
+		</main>
+	</div>
+{% endblock %}
+
+{% block scripts %}
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.9/ace.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.9/mode-yaml.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.9/theme-tomorrow_night.min.js"></script>
+	<script src="/static/js/config.js"></script>
+	<script>
+		PulseEditor.init({ guildId: "{{ id }}" });
+	</script>
+{% endblock %}

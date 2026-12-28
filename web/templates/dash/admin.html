@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block base_body_content %}
+	{% include "extends/navbar.html" %}
+	<div class="app-shell">
+		{% include "extends/sidebar.html" %}
+		<main id="main" class="app-content">
+			<header class="page-header"><div><p class="eyebrow">Owner only</p><h1>Guild gate</h1>
+			<p class="lede">Owner-only controls for whitelist-only hosting.</p></div></header>
+			<div id="gate-success" class="alert alert-success d-none" role="alert">Gate settings saved.</div>
+			<div id="gate-error" class="alert alert-danger d-none" role="alert">Could not update the guild gate.</div>
+
+			<div class="card app-card mb-4">
+				<div class="card-header">Current mode</div>
+				<div class="card-body">
+					<p>Effective mode: <strong id="gate-mode-label">{{ gate.mode }}</strong></p>
+					<form id="gate-mode-form" class="row g-2 align-items-end">
+						<div class="col-md-6">
+							<label class="form-label" for="gate_mode">Gate mode</label>
+							<select class="form-select" id="gate_mode" name="mode">
+								<option value="whitelist" {% if gate.mode == "whitelist" %}selected{% endif %}>whitelist</option>
+								<option value="member_count" {% if gate.mode == "member_count" %}selected{% endif %}>member_count</option>
+								<option value="open" {% if gate.mode == "open" %}selected{% endif %}>open</option>
+							</select>
+						</div>
+						<div class="col-md-3">
+							<button type="submit" class="btn btn-blurple">Save mode</button>
+						</div>
+					</form>
+				</div>
+			</div>
+
+			<div class="card app-card mb-4">
+				<div class="card-header">Whitelist a guild</div>
+				<div class="card-body">
+					<form id="gate-whitelist-form" class="row g-2 align-items-end">
+						<div class="col-md-6">
+							<label class="form-label" for="guild_id">Guild ID</label>
+							<input class="form-control" id="guild_id" name="guild_id" inputmode="numeric" required>
+						</div>
+						<div class="col-md-3">
+							<button type="submit" class="btn btn-blurple">Add to allowlist</button>
+						</div>
+					</form>
+				</div>
+			</div>
+
+			<div class="card app-card mb-4">
+				<div class="card-header">Database allowlist</div>
+				<div class="card-body table-responsive">
+					<table class="table table-hover align-middle">
+						<thead>
+							<tr>
+								<th>Guild ID</th>
+								<th></th>
+							</tr>
+						</thead>
+						<tbody id="database-allowlist">
+							{% for guild_id in gate.database_allowlist %}
+								<tr>
+									<td>{{ guild_id }}</td>
+									<td><button type="button" class="btn btn-sm btn-outline-light remove-guild" data-guild-id="{{ guild_id }}">Remove</button></td>
+								</tr>
+							{% else %}
+								<tr><td colspan="2">No guilds are stored in the database allowlist.</td></tr>
+							{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			</div>
+
+			<div class="card app-card">
+				<div class="card-header">Config / environment allowlist</div>
+				<div class="card-body">
+					{% if gate.config_allowlist %}
+						<p class="mb-0">{{ gate.config_allowlist|join(", ") }}</p>
+					{% else %}
+						<p class="mb-0 text-muted">No guild IDs are set in <code>GUILD_ALLOWLIST</code> or config.</p>
+					{% endif %}
+				</div>
+			</div>
+		</main>
+	</div>
+{% endblock %}
+
+{% block scripts %}
+	<script>
+		function showGateResult(ok) {
+			document.getElementById("gate-success").classList.toggle("d-none", !ok);
+			document.getElementById("gate-error").classList.toggle("d-none", ok);
+		}
+
+		document.getElementById("gate-mode-form").addEventListener("submit", async function(event) {
+			event.preventDefault();
+			const response = await fetch("/api/admin/gate/mode", {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ mode: document.getElementById("gate_mode").value })
+			});
+			showGateResult(response.ok);
+			if (response.ok) {
+				const payload = await response.json();
+				document.getElementById("gate-mode-label").textContent = payload.gate.mode;
+			}
+		});
+
+		document.getElementById("gate-whitelist-form").addEventListener("submit", async function(event) {
+			event.preventDefault();
+			const response = await fetch("/api/admin/gate/whitelist", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ guild_id: document.getElementById("guild_id").value })
+			});
+			showGateResult(response.ok);
+			if (response.ok) {
+				window.location.reload();
+			}
+		});
+
+		document.querySelectorAll(".remove-guild").forEach(function(button) {
+			button.addEventListener("click", async function() {
+				const response = await fetch("/api/admin/gate/whitelist/" + button.dataset.guildId, {
+					method: "DELETE"
+				});
+				showGateResult(response.ok);
+				if (response.ok) {
+					window.location.reload();
+				}
+			});
+		});
+	</script>
+{% endblock %}

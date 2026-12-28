@@ -1,0 +1,33 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.env
+config.yml
+bot/config.yml
+web/config.yml
+
+# Backups and archives
+*.bak*
+*.tgz
+*.tar.gz
+*.zip
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Logs and OS files
+*.log
+.DS_Store
+buffer-archive:*
+
+# Images (dashboard assets are kept)
+*.png
+!web/static/img/*.png

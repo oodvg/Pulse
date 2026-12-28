@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+
+{% block title %}
+	<title>Pulse Docs</title>
+{% endblock %}
+
+{% block head %}
+	<link rel="stylesheet" href="/static/css/docs.css">
+{% endblock %}
+
+{% block base_body_content %}
+{% set docs_section = true %}
+{% include "extends/navbar.html" %}
+
+<div class="docs-shell">
+	<aside class="docs-sidebar">
+		<details class="docs-toc" open>
+			<summary>On this page</summary>
+			<nav aria-label="Documentation sections">
+				<a href="#examples"><i class="fas fa-file-code"></i> Example configs</a>
+				<a href="#getting-started"><i class="fas fa-rocket"></i> Getting started</a>
+				<a href="#moderation"><i class="fas fa-gavel"></i> Moderation &amp; infractions</a>
+				<a href="#logging"><i class="fas fa-clipboard-list"></i> Logging</a>
+				<a href="#automod"><i class="fas fa-shield-alt"></i> Auto-mod, gatekeeper &amp; bot filter</a>
+				<a href="#tickets-leveling"><i class="fas fa-ticket-alt"></i> Tickets &amp; leveling</a>
+				<a href="#nickname-requests"><i class="fas fa-signature"></i> Nickname requests</a>
+				<a href="#roles-starboard"><i class="fas fa-star"></i> Roles &amp; starboard</a>
+				<a href="#honeypot"><i class="fas fa-spider"></i> Honeypot</a>
+				<a href="#suggestions"><i class="fas fa-lightbulb"></i> Suggestions</a>
+				<a href="#self-roles"><i class="fas fa-hand-pointer"></i> Self-role panels</a>
+				<a href="#reports"><i class="fas fa-flag"></i> Member reports</a>
+				<a href="#reminders"><i class="fas fa-clock"></i> Reminders</a>
+				<a href="#info-fun"><i class="fas fa-dice"></i> Info &amp; fun commands</a>
+				<a href="#owner"><i class="fas fa-crown"></i> Owner &amp; self-hosting</a>
+				<a href="#yaml-notes"><i class="fas fa-check-circle"></i> YAML &amp; ID notes</a>
+			</nav>
+		</details>
+	</aside>
+
+	<main class="docs-content">
+		<header class="docs-hero">
+			<h1>Pulse documentation</h1>
+			<p class="lede">Configure, moderate and run your server with Pulse. Commands use the <code>-</code> prefix by default; mentioning Pulse also works.</p>
+			<div class="docs-hero-actions">
+				<a class="btn btn-blurple" href="#examples"><i class="fas fa-file-code"></i> Jump to example configs</a>
+				<a class="btn btn-outline-light" href="/dash"><i class="fas fa-cog"></i> Open the config editor</a>
+			</div>
+		</header>
+
+		<section id="examples" class="docs-section">
+			<h2><i class="fas fa-file-code"></i> Example configs</h2>
+			<p>Pick a starting point, click <strong>Copy YAML</strong>, replace the placeholder IDs with your own, and paste it into your server's <strong>Config</strong> page in the dashboard. Every section you don't need can be deleted or set to <code>enabled: false</code>.</p>
+
+			<div class="config-tabs card app-card">
+				<div class="card-header config-tabs-header">
+					<div class="nav config-tablist" role="tablist" aria-label="Example configs">
+						<button class="config-tab active" id="tab-basic" data-bs-toggle="tab" data-bs-target="#pane-basic" type="button" role="tab" aria-controls="pane-basic" aria-selected="true">Basic</button>
+						<button class="config-tab" id="tab-advanced" data-bs-toggle="tab" data-bs-target="#pane-advanced" type="button" role="tab" aria-controls="pane-advanced" aria-selected="false">Advanced</button>
+						<button class="config-tab" id="tab-technical" data-bs-toggle="tab" data-bs-target="#pane-technical" type="button" role="tab" aria-controls="pane-technical" aria-selected="false">Technical</button>
+					</div>
+				</div>
+				<div class="tab-content">
+					{% for ex in examples %}
+					<div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="pane-{{ ex.key }}" role="tabpanel" aria-labelledby="tab-{{ ex.key }}" tabindex="0">
+						<div class="config-pane-bar">
+							<div>
+								<strong>{{ ex.title }}</strong>
+								<span class="config-desc">{{ ex.description }}</span>
+							</div>
+							<div class="config-pane-actions">
+								<a class="btn btn-sm btn-outline-light" href="/docs/examples/{{ ex.key }}.yml" download="pulse-{{ ex.key }}.yml"><i class="fas fa-download"></i> Download</a>
+								<button type="button" class="btn btn-sm btn-blurple copy-yaml" data-target="yaml-{{ ex.key }}"><i class="fas fa-copy"></i> <span>Copy YAML</span></button>
+							</div>
+						</div>
+						<pre class="yaml-block"><code id="yaml-{{ ex.key }}" data-example="{{ ex.key }}">{{ ex.yaml }}</code></pre>
+					</div>
+					{% endfor %}
+				</div>
+			</div>
+
+			<div class="docs-cards">
+				<div class="docs-mini-card"><h3>Basic</h3><p>Minimal starter: nickname, dashboard access, permission levels, mute role, core logs, anti-spam and anti-invite.</p></div>
+				<div class="docs-mini-card"><h3>Advanced</h3><p>Community setup: split mod/server logs, strikes, ping mute, nickname requests, tickets, leveling, starboard, suggestions, self-role panels, honeypot, auto &amp; persistent roles, lockdown.</p></div>
+				<div class="docs-mini-card"><h3>Technical</h3><p>Every supported key with defaults, all 27 log events, numeric enums, command overwrites, custom commands, stat counters, suggestions, self-role panels, honeypot and YAML rules.</p></div>
+			</div>
+		</section>
+
+		<section id="getting-started" class="docs-section">
+			<h2><i class="fas fa-rocket"></i> Getting started</h2>
+			<ol class="docs-steps">
+				<li><strong>Whitelist the server.</strong> Pulse only stays in allowlisted servers by default. An owner adds the server ID in the dashboard <a href="/dash/admin">Gate</a> page or with <code>-gate allow &lt;guild_id&gt;</code>.</li>
+				<li><strong>Invite Pulse.</strong> Run <code>-invite</code> (<code>-inv</code>, <code>-addbot</code>) in a server Pulse is already in to get the invite link with Administrator permission, or build one in the Discord Developer Portal.</li>
+				<li><strong>Create roles</strong> such as Moderator and a <em>Muted</em> role. Deny <em>Send Messages</em>, <em>Add Reactions</em> and <em>Speak</em> for the Muted role in your channels, and drag Pulse's role above the roles it manages.</li>
+				<li><strong>Paste a config</strong> from the examples above into <strong>Dashboard → your server → Config</strong> and save.</li>
+				<li><strong>Or run <code>-setup</code> in Discord.</strong> A server administrator can run <code>-setup</code> (<code>-wizard</code>, <code>-quickstart</code>) to open a setup wizard: pick the <em>Basic</em> or <em>Advanced</em> preset, choose the admin, moderator and Muted roles and log channels, toggle features, optionally auto-create a Muted role and <code>#mod-logs</code>, preview the YAML, then <strong>Save &amp; Apply</strong>. The config is saved to the same place as the dashboard and is live immediately. If the server already has a config, you can <strong>Merge</strong> (keep custom settings) or <strong>Replace</strong> it, and a backup of the old config is attached. The feature list also includes the <em>Suggestions Board</em>, <em>Honeypot Trap</em> and <em>Self-Role Panels</em> (all part of the Advanced preset); pick the suggestions and honeypot channels under <strong>Extra Channels → More Channels</strong>, and create self-role panels afterwards with <code>-rolepanel create</code>.</li>
+			</ol>
+
+			<h3>Access control levels</h3>
+			<p>Each role in <code>access_control</code> gets a numeric <code>level</code>. A member uses the highest level of any listed role they hold. Server administrators bypass access control.</p>
+			<div class="table-responsive"><table class="table docs-table">
+				<thead><tr><th>Required level</th><th>Used by</th></tr></thead>
+				<tbody>
+					<tr><td><code>0</code></td><td>Everyone: help, info, fun, <code>-rank</code>, <code>-nickrequest</code>, <code>-suggest</code>, <code>-report</code>, reminders</td></tr>
+					<tr><td><code>10</code></td><td>Trusted helpers</td></tr>
+					<tr><td><code>90</code></td><td>Moderators: ban, kick, mute, warn, purge, archive, nickname tools, <code>-clearstrikes</code></td></tr>
+					<tr><td><code>100</code></td><td>Admins: <code>-lockdown</code>, <code>-inf clear</code>, <code>-rolepanel</code></td></tr>
+				</tbody>
+			</table></div>
+			<p>A moderator role should therefore use <code>level: 90</code> or higher, and an admin role <code>level: 100</code>. Use <code>overwrites</code> to allow or deny a single command for a role, keyed by its full name (for example <code>lockdown start: true</code>).</p>
+
+			<h3>Integer IDs</h3>
+			<p>Enable Developer Mode in Discord (User Settings → Advanced), then right-click a role, channel, server or user and choose <strong>Copy ID</strong>. Put IDs in the YAML <strong>without quotes</strong>.</p>
+
+			<h3>Dashboard access (<code>web</code>)</h3>
+			<p>Users with Administrator or Manage Server can always manage their server. The <code>web</code> block grants dashboard access to other user IDs: <code>0</code> = view &amp; edit, <code>1</code> = view only.</p>
+		</section>
+
+		<section id="moderation" class="docs-section">
+			<h2><i class="fas fa-gavel"></i> Moderation &amp; infractions</h2>
+			<p>Set the Muted role and ban purge window under <code>infractions</code>. Every punishment is stored as an infraction and can be reviewed in Discord or on the dashboard <strong>Infractions</strong> page. Durations accept values like <code>30m</code>, <code>2h</code>, <code>7d</code> or <code>1w</code>.</p>
+			<div class="table-responsive"><table class="table docs-table">
+				<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+				<tbody>
+					<tr><td><code>-ban &lt;user&gt; [reason]</code></td><td>Bans a user</td></tr>
+					<tr><td><code>-tempban &lt;user&gt; &lt;duration&gt; [reason]</code></td><td>Bans a user temporarily</td></tr>
+					<tr><td><code>-unban &lt;user&gt;</code></td><td>Unbans a user</td></tr>
+					<tr><td><code>-kick &lt;user&gt; [reason]</code></td><td>Kicks a member</td></tr>
+					<tr><td><code>-mute &lt;user&gt; [reason]</code></td><td>Applies the Muted role</td></tr>
+					<tr><td><code>-tempmute &lt;user&gt; &lt;duration&gt; [reason]</code></td><td>Mutes for a duration, then auto-unmutes</td></tr>
+					<tr><td><code>-unmute &lt;user&gt;</code></td><td>Removes the mute</td></tr>
+					<tr><td><code>-warn &lt;user&gt; &lt;reason&gt;</code></td><td>Warns a member (aliases <code>-addstrike</code>, <code>-strikeadd</code>)</td></tr>
+					<tr><td><code>-infractions search &lt;user&gt;</code></td><td>Lists a member's infractions with <strong>Previous / Page X of Y / Next</strong> buttons (<code>-inf search</code>)</td></tr>
+					<tr><td><code>-infractions search &lt;id&gt;</code></td><td>Shows one case in detail (<code>-inf search</code>)</td></tr>
+					<tr><td><code>-infractions recent</code></td><td>Shows recent infractions, paginated with buttons</td></tr>
+					<tr><td><code>-history [user]</code></td><td>Paginated infraction history for a member (aliases <code>-modhistory</code>, <code>-casehistory</code>)</td></tr>
+					<tr><td><code>-case &lt;id&gt;</code></td><td>Shows case details: action, target, moderator, reason, time and scheduled expiry (aliases <code>-infinfo</code>, <code>-caseinfo</code>)</td></tr>
+					<tr><td><code>-reason &lt;id&gt; &lt;new reason&gt;</code></td><td>Changes the reason stored on a case (aliases <code>-editreason</code>, <code>-casereason</code>)</td></tr>
+					<tr><td><code>-infractions clear &lt;user|id&gt;</code></td><td>Clears infractions (admin level)</td></tr>
+					<tr><td><code>-lockdown start [duration]</code> / <code>-lockdown end</code></td><td>Locks / unlocks the current channel</td></tr>
+					<tr><td><code>-purge here|user|channel|bots ...</code></td><td>Bulk deletes messages (aliases <code>-clean</code>, <code>-nuke</code>)</td></tr>
+					<tr><td><code>-archive here|user|channel|bots ...</code></td><td>Saves messages to an HTML archive</td></tr>
+					<tr><td><code>-nickname add|remove ...</code></td><td>Moderator nickname tools (<code>-nick</code>)</td></tr>
+					<tr><td><code>-strikes [user]</code></td><td>Shows active strikes and the next escalation (<code>-strike</code>)</td></tr>
+					<tr><td><code>-clearstrikes &lt;user&gt;</code></td><td>Resets active strikes without deleting history (<code>-resetstrikes</code>)</td></tr>
+				</tbody>
+			</table></div>
+
+			<h3>Moderation action DMs</h3>
+			<p>By default, Pulse DMs a member when a moderator warns (<code>-warn</code>, <code>-addstrike</code>), mutes (<code>-mute</code>, <code>-tempmute</code>), kicks (<code>-kick</code>) or bans (<code>-ban</code>, <code>-tempban</code>, including bans by ID) them, and when a strike threshold automatically mutes, kicks or bans them. The embed is colour-coded (yellow for warns, orange for mutes, red-orange for kicks, red for bans) and shows:</p>
+			<ul>
+				<li><strong>Title</strong> — for example <em>You were banned from &lt;Server Name&gt;</em>, with the server icon.</li>
+				<li><strong>Server</strong> and <strong>Reason</strong> — the reason shows <em>No reason provided</em> if none was given.</li>
+				<li><strong>Duration</strong> — for mutes and bans: <em>Permanent</em>, or a length such as <em>10 minutes</em> / <em>7 days</em> plus the expiry time.</li>
+				<li><strong>Moderator</strong> — who took the action (hidden with <code>dm_show_moderator: false</code>).</li>
+			</ul>
+			<p>Kick and ban DMs are sent <em>before</em> the member is removed so Discord still allows the DM. If the member has DMs closed, the action still goes through. Bots are never DMed. Automated actions from auto-mod, <code>ping_mute</code> and <code>bot_filter</code> don't send these DMs, and the honeypot keeps sending only its own notice, so nobody gets duplicate DMs.</p>
+<pre class="yaml-block small"><code>infractions:
+  mute_role: 111111111111111114
+  dm_on_action: true         # default true; false turns moderation DMs off
+  dm_show_moderator: true    # default true; false hides the moderator</code></pre>
+			<ul>
+				<li><code>infractions.dm_on_action</code> — <code>true</code> (default) or <code>false</code>.</li>
+				<li><code>infractions.dm_show_moderator</code> — <code>true</code> (default) or <code>false</code>.</li>
+			</ul>
+
+			<h3>Strikes</h3>
+			<p>With <code>strikes.enabled: true</code>, every warning counts as a strike. When a member's active strike count (within <code>window_days</code>, default 30) exactly reaches a threshold, Pulse automatically mutes, kicks or bans them. Anyone can check their own strikes; moderators can check anyone.</p>
+<pre class="yaml-block small"><code>strikes:
+  enabled: true
+  window_days: 30
+  thresholds:
+    3: {action: mute, duration: 3600}
+    5: {action: kick}
+    7: {action: ban}</code></pre>
+
+			<h3>Ping mute</h3>
+			<p>With <code>ping_mute.enabled: true</code>, mentioning a member who has one of the <code>protected_roles</code> temp-mutes the author for <code>duration</code> seconds (default 600 = 10 minutes) through the infractions system, and Pulse reacts 🇲 🇺 🇹 🇪 🇩 on the message. Bots, server administrators, <code>ignored_roles</code> and <code>ignored_channels</code> are exempt. Reply-pings are ignored unless <code>ignore_replies: false</code>.</p>
+
+			<h3>Lockdown</h3>
+			<p><code>lockdown.locked_role</code> is the role that loses <em>Send Messages</em> (usually <code>everyone</code>); roles in <code>lockdown.whitelist</code> can keep talking.</p>
+		</section>
+
+		<section id="logging" class="docs-section">
+			<h2><i class="fas fa-clipboard-list"></i> Logging</h2>
+			<p><code>logs</code> maps a channel ID to the list of events posted there. You can split events across several channels or send them all to one. There are 27 events:</p>
+			<div class="docs-cards four">
+				<div class="docs-mini-card"><h3>Moderation</h3><ul class="event-list"><li>MEMBER_BAN</li><li>MEMBER_TEMPBAN</li><li>MEMBER_BAN_EXPIRE</li><li>MEMBER_UNBAN</li><li>MEMBER_KICK</li><li>MEMBER_MUTE</li><li>MEMBER_REMUTE</li><li>MEMBER_TEMPMUTE</li><li>MEMBER_MUTE_EXPIRE</li><li>MEMBER_UNMUTE</li><li>MEMBER_WARN</li></ul></div>
+				<div class="docs-mini-card"><h3>Lockdowns</h3><ul class="event-list"><li>LOCKDOWN</li><li>LOCKDOWN_TEMP</li><li>LOCKDOWN_EXPIRE</li><li>LOCKDOWN_CANCEL</li></ul></div>
+				<div class="docs-mini-card"><h3>Messages</h3><ul class="event-list"><li>MESSAGE_EDIT</li><li>MESSAGE_DELETE</li><li>MESSAGE_BULK_DELETE</li></ul></div>
+				<div class="docs-mini-card"><h3>Members &amp; server</h3><ul class="event-list"><li>MEMBER_JOIN</li><li>MEMBER_LEAVE</li><li>ROLE_CREATE</li><li>ROLE_DELETE</li><li>CHANNEL_CREATE</li><li>CHANNEL_DELETE</li><li>NICKNAME_ADD</li><li>NICKNAME_CHANGE</li><li>NICKNAME_REMOVE</li></ul></div>
+			</div>
+			<p>Pulse needs <em>View Channel</em>, <em>Send Messages</em> and <em>Embed Links</em> in each log channel. Message events need the Message Content intent enabled for the bot.</p>
+		</section>
+
+		<section id="automod" class="docs-section">
+			<h2><i class="fas fa-shield-alt"></i> Auto-mod, gatekeeper &amp; bot filter</h2>
+			<p>Auto-mod actions are numbers: <code>0</code> ban, <code>1</code> kick, <code>2</code> mute, <code>3</code> warn, <code>4</code> do nothing. <code>duration</code> (seconds) applies to ban and mute actions; <code>null</code> means permanent.</p>
+			<div class="table-responsive"><table class="table docs-table">
+				<thead><tr><th>Block</th><th>Trigger</th><th>Extra keys</th></tr></thead>
+				<tbody>
+					<tr><td><code>anti_spam</code></td><td><code>count</code> messages within <code>threshold</code> seconds</td><td><code>count</code>, <code>threshold</code></td></tr>
+					<tr><td><code>anti_ping_spam</code></td><td><code>count</code> mentions within <code>threshold</code> seconds</td><td><code>count</code>, <code>threshold</code></td></tr>
+					<tr><td><code>anti_curse</code></td><td>Message contains a blacklisted word</td><td><code>blacklist</code></td></tr>
+					<tr><td><code>anti_invite</code></td><td>Message contains a Discord invite</td><td><code>whitelist</code> (invite codes)</td></tr>
+				</tbody>
+			</table></div>
+			<p>All four accept <code>ignored_roles</code> and <code>ignored_channels</code>. The server owner and bots are never auto-moderated.</p>
+
+			<h3>Gatekeeper verification</h3>
+			<p><code>gatekeeper</code> makes new members verify with <code>-verify me</code>. <code>type</code>: <code>0</code> = agree command, <code>1</code> = DM captcha. <code>action</code>: <code>0</code> = add <code>role</code> on verify, <code>1</code> = remove <code>role</code> on verify. Members skip verification when they pass at least <code>checks_for_bypass</code> checks (having an avatar, and an account older than <code>min_age</code> seconds). Captcha options live under <code>extras</code>: <code>char_length</code>, <code>noise</code>, <code>attempts</code>. Moderators can verify someone manually with <code>-verify user &lt;user&gt;</code>.</p>
+
+			<h3>Bot filter</h3>
+			<p><code>bot_filter</code> kicks newly added bots that lack Discord's verified-bot flag (when <code>require_verification: true</code>) or whose account is younger than <code>min_age</code> seconds. Bot IDs in <code>whitelist</code> are always allowed.</p>
+		</section>
+
+		<section id="tickets-leveling" class="docs-section">
+			<h2><i class="fas fa-ticket-alt"></i> Tickets &amp; leveling</h2>
+			<h3>Tickets</h3>
+			<p>Configure <code>tickets</code> in YAML or on the dashboard <strong>Tickets</strong> tab: <code>enabled</code>, <code>category</code>, <code>staff_roles</code>, <code>log_channel</code>, <code>panel_channel</code>, <code>welcome_message</code>, <code>panel_message</code> and <code>max_open_per_user</code>. Post the panel with <code>-ticket panel [channel]</code> or the dashboard's <strong>Deploy panel</strong> button. Members can also use <code>-ticket open</code>; staff use <code>-ticket claim</code>, <code>-ticket close</code> and <code>-ticket transcript</code>. Closing saves a transcript to the log channel.</p>
+			<h3>Leveling</h3>
+			<p>Configure <code>leveling</code> in YAML or on the dashboard <strong>Leveling</strong> tab: <code>xp_min</code>/<code>xp_max</code> (default 15–25), <code>cooldown</code> (default 60s), <code>ignored_channels</code>, <code>ignored_roles</code>, <code>announce_channel</code> (<code>current</code>, <code>none</code> or a channel ID) and <code>role_rewards</code> (level → role ID). Commands: <code>-rank [@user]</code>, <code>-leaderboard</code> (<code>-lb</code>), and admin-only <code>-addxp</code>, <code>-setxp</code>, <code>-resetxp</code>. The dashboard also has a <strong>Leaderboard</strong> page.</p>
+		</section>
+
+		<section id="nickname-requests" class="docs-section">
+			<h2><i class="fas fa-signature"></i> Nickname requests</h2>
+			<p>If members aren't allowed to change their own nickname, <code>nickname_requests</code> lets them ask for one. Requests post a card with <strong>Approve</strong> / <strong>Deny</strong> buttons in <code>review_channel</code>; the buttons keep working after restarts. Administrators, members with Manage Nicknames, and <code>staff_roles</code> can review. Pulse needs Manage Nicknames and a role above the member.</p>
+			<ul>
+				<li><code>-nickrequest &lt;new nickname&gt;</code> — submit a request (aliases <code>-reqnick</code>, <code>-requestnick</code>, <code>-nickreq</code>)</li>
+				<li><code>-cancelnick</code> — cancel your pending request (alias <code>-cancelrequest</code>)</li>
+			</ul>
+			<p>Other keys: <code>allowed_roles</code> (empty = anyone), <code>only_when_disallowed</code> (default true), <code>cooldown</code> (default 300s), <code>min_length</code> (2), <code>max_length</code> (32).</p>
+		</section>
+
+		<section id="roles-starboard" class="docs-section">
+			<h2><i class="fas fa-star"></i> Roles &amp; starboard</h2>
+			<ul>
+				<li><strong><code>auto_roles</code></strong> — maps role IDs to <code>HUMAN</code> and/or <code>BOT</code>; those roles are given when a matching member joins.</li>
+				<li><strong><code>persistent_roles</code></strong> — re-applies whitelisted roles when a member rejoins, so a mute can't be escaped by leaving.</li>
+				<li><strong><code>reaction_roles</code></strong> — members react on one configured <code>message</code> in <code>channel</code> to receive or remove the role mapped to that emoji under <code>roles</code>.</li>
+				<li><strong><code>roles_for_badges</code></strong> — assigns roles based on Discord profile badges (<code>flags</code>: badge bit value → role ID). <code>-rfb sync me</code> / <code>-rfb sync user &lt;user&gt;</code>.</li>
+				<li><strong><code>starboard</code></strong> — reposts messages that reach <code>required_stars</code> reactions of <code>emoji</code> into <code>channel</code>.</li>
+			</ul>
+		</section>
+
+		<section id="honeypot" class="docs-section">
+			<h2><i class="fas fa-spider"></i> Honeypot trap channel</h2>
+			<p>Set <code>honeypot.channel</code> to a channel that regular members never need to post in. Anyone who posts there is treated as a compromised account or spam bot: Pulse deletes the message and applies the configured action, records an infraction, and posts a detailed alert (user, account age, join date, action, message snippet and whether the DM was delivered). A burst of messages from the same user only triggers one action.</p>
+<pre class="yaml-block small"><code>honeypot:
+  channel: 222222222222222230
+  action: softban            # softban | ban | kick | mute
+  mute_duration: 3600
+  delete_message_seconds: 3600
+  log_channel: 222222222222222221
+  ignored_roles: []
+  ignored_users: []
+  dm_user: true
+  reason: "Triggered anti-spam honeypot channel"</code></pre>
+			<ul>
+				<li><code>channel</code> — trap channel ID (required to enable).</li>
+				<li><code>action</code> — <code>softban</code> (default), <code>ban</code>, <code>kick</code> or <code>mute</code>. A softban bans the user with <code>delete_message_seconds</code> and immediately unbans them, wiping their recent messages across the server while letting a recovered or accidental user rejoin.</li>
+				<li><code>mute_duration</code> — seconds for <code>mute</code> (default <code>3600</code>). Uses <code>infractions.mute_role</code>.</li>
+				<li><code>delete_message_seconds</code> — <code>0</code> to <code>604800</code> (default <code>3600</code>), used for <code>ban</code> and <code>softban</code>.</li>
+				<li><code>log_channel</code> — optional alert channel. If omitted, Pulse uses the first <code>logs</code> channel that logs moderation events.</li>
+				<li><code>ignored_roles</code> / <code>ignored_users</code> — extra exemptions.</li>
+				<li><code>dm_user</code> — default <code>true</code>. DMs the user before acting; closed DMs never block enforcement. <code>dm_message</code> overrides the default text (<code>{guild}</code> and <code>{action}</code> are filled in).</li>
+				<li><code>reason</code> — audit log and infraction reason (default <em>Triggered anti-spam honeypot channel</em>).</li>
+			</ul>
+			<p><strong>Always exempt:</strong> bots, webhooks, the server owner, bot owners and global admins, members with Administrator, moderators and admins (access level 90+), plus <code>ignored_roles</code> and <code>ignored_users</code>. If the member's highest role is at or above Pulse's highest role, Pulse deletes the trap message if it can and posts a warning instead of punishing them.</p>
+			<p>Pulse needs <em>View Channel</em> and <em>Manage Messages</em> in the trap channel, plus <em>Ban Members</em> (ban/softban), <em>Kick Members</em> (kick) or <em>Manage Roles</em> (mute).</p>
+			<ul>
+				<li><code>-honeypot</code> or <code>-honeypot status</code> (alias <code>-hp</code>) — show whether the trap is enabled, the channel, action, delete window, DM setting, exemptions and Pulse's permissions.</li>
+				<li><code>-honeypot setup [#channel]</code> — post the <em>⚠️ Do Not Post Here — Anti-Spam Honeypot</em> warning embed in the trap channel (or the channel you name).</li>
+			</ul>
+			<p>These commands require Administrator, Manage Server, access level 100, the server owner or a bot owner.</p>
+		</section>
+
+		<section id="suggestions" class="docs-section">
+			<h2><i class="fas fa-lightbulb"></i> Suggestions board</h2>
+			<p>Set <code>suggestions.channel</code> to enable the board. <code>-suggest &lt;suggestion&gt;</code> (alias <code>-suggestion</code>) posts a blurple embed titled <em>Suggestion #id</em> with the author's name and avatar, a status badge and the vote tally, plus persistent <strong>Upvote</strong> and <strong>Downvote</strong> buttons and staff <strong>Approve</strong>, <strong>Consider</strong> and <strong>Deny</strong> buttons. Clicking the same vote again removes it; clicking the other one switches it. The buttons keep working after restarts.</p>
+			<ul>
+				<li><code>channel</code> — channel ID where suggestions are posted (required).</li>
+				<li><code>staff_roles</code> — optional extra roles that may review suggestions. Moderators (access level 90+), members with Manage Server or Administrator, the server owner and bot owners can always review.</li>
+				<li><code>allow_threads</code> — default <code>false</code>. When <code>true</code>, Pulse starts a discussion thread on each suggestion (needs Create Public Threads).</li>
+				<li><code>dm_author</code> — default <code>true</code>. DMs the author when staff change the status.</li>
+			</ul>
+			<p>Staff buttons open a short form with an optional reason. The embed then turns green (approved), amber (considering) or red (denied) and shows who reviewed it and their note. <code>-suggeststatus &lt;id&gt; &lt;approve|deny|consider|open&gt; [reason]</code> (aliases <code>-suggestionstatus</code>, <code>-sstatus</code>) does the same from chat; <code>open</code> reopens a suggestion.</p>
+		</section>
+
+		<section id="reports" class="docs-section">
+			<h2><i class="fas fa-flag"></i> Member reports</h2>
+			<p>Set <code>reports.channel</code> to a staff-only queue channel to enable reports. Members use <code>-report &lt;@member|user_id|message_link&gt; &lt;reason&gt;</code> (alias <code>-rep</code>), or reply to a message with <code>-report &lt;reason&gt;</code>. Pulse posts a <em>Report #id — Open</em> embed in the queue with persistent <strong>Claim</strong>, <strong>Resolve</strong> and <strong>Dismiss</strong> buttons that keep working after restarts. You can also turn reports on in the <code>-setup</code> wizard (Member Reports toggle, then <em>Extra Channels → More Channels</em>).</p>
+<pre class="yaml-block small"><code>reports:
+  channel: 222222222222222231        # staff report queue channel ID (required to enable)
+  staff_roles:             # optional extra roles that may claim, resolve or dismiss
+    - 111111111111111113
+  ping_staff: false        # ping staff_roles on each new report
+  dm_reporter: true        # DM the reporter when staff resolve or dismiss
+  delete_command: true     # delete the member's -report message for privacy
+  cooldown_seconds: 60     # per-user cooldown between reports</code></pre>
+			<ul>
+				<li><code>channel</code> — staff report queue channel ID (required).</li>
+				<li><code>staff_roles</code> — optional extra roles allowed to Claim / Resolve / Dismiss and to use the staff commands. Moderators (access level 90+), members with Manage Messages, Manage Server or Administrator, the server owner and bot owners can always handle reports.</li>
+				<li><code>ping_staff</code> — default <code>false</code>. When <code>true</code> and <code>staff_roles</code> is set, new reports ping those roles.</li>
+				<li><code>dm_reporter</code> — default <code>true</code>. DMs the reporter when staff resolve or dismiss their report (closed DMs are ignored).</li>
+				<li><code>delete_command</code> — default <code>true</code>. Deletes the member's <code>-report</code> message right away for privacy when Pulse has Manage Messages, and confirms by DM (or a short auto-deleting notice).</li>
+				<li><code>cooldown_seconds</code> — default <code>60</code>. Per-user cooldown to prevent report spam.</li>
+			</ul>
+			<p>When a message is reported, the embed shows the reported message's author as the reported user, a short quote of the message (with the attachment count) and a <em>Jump to Message</em> link. Members can't report themselves or Pulse. <strong>Claim</strong> marks a report as claimed (blurple) and shows who claimed it; clicking again unclaims it. <strong>Resolve</strong> and <strong>Dismiss</strong> ask for an optional staff note, turn the embed green or gray, disable the buttons and optionally DM the reporter.</p>
+			<ul>
+				<li><code>-report &lt;@member|user_id|message_link&gt; &lt;reason&gt;</code> (alias <code>-rep</code>) — report a member or a message; or reply to a message with <code>-report &lt;reason&gt;</code>.</li>
+				<li><code>-reports [open|claimed|resolved|dismissed|all]</code> (alias <code>-reportqueue</code>) — staff: list recent reports with status, reported user, reporter and a jump link to the queue message. With no filter it shows open and claimed reports.</li>
+				<li><code>-reportinfo &lt;id&gt;</code> (alias <code>-repinfo</code>) — staff: show the full details of one report.</li>
+			</ul>
+		</section>
+
+		<section id="self-roles" class="docs-section">
+			<h2><i class="fas fa-hand-pointer"></i> Self-role panels</h2>
+			<p>Role panels let members give themselves roles with buttons or a dropdown. Panels are stored in the database, and their buttons keep working after restarts. Managing panels requires Administrator, Manage Roles, access level 100, the server owner or a bot owner.</p>
+			<ul>
+				<li><code>-rolepanel create &lt;buttons|dropdown&gt; [--single] &lt;title&gt; | @role1 [@role2 ...]</code> — create and post a panel in the current channel. Examples: <code>-rolepanel create buttons Colors | @Red @Green @Blue</code>, <code>-rolepanel create dropdown --single Region | @NA @EU @Asia</code>. The <code>|</code> is optional if the roles come last.</li>
+				<li><code>-rolepanel post &lt;panel_name&gt;</code> — post a panel defined under <code>self_roles.panels</code> in the config.</li>
+				<li><code>-rolepanel list</code> — list posted panels with message links, plus the panel names defined in the config.</li>
+				<li><code>-rolepanel delete &lt;panel_id&gt;</code> — delete a panel and try to delete its message.</li>
+			</ul>
+			<p>Aliases: <code>-selfroles</code>, <code>-sr</code>. <strong>Buttons:</strong> clicking a role toggles it. <strong>Dropdown:</strong> the selection replaces the member's roles from that panel. With <code>--single</code> (or <code>single: true</code>), picking a role removes the panel's other roles. Pulse refuses managed roles, roles with Administrator, and roles at or above its own highest role, and says why.</p>
+			<p>YAML panel options: <code>title</code>, <code>description</code>, <code>mode</code> (<code>buttons</code> or <code>dropdown</code>), <code>single</code>, <code>max_values</code> (<code>1</code> means single), and <code>roles</code> (up to 25 entries with <code>role_id</code> and optional <code>label</code>, <code>emoji</code>, <code>description</code> and button <code>style</code>: <code>primary</code>, <code>secondary</code>, <code>success</code>, <code>danger</code>).</p>
+		</section>
+
+		<section id="reminders" class="docs-section">
+			<h2><i class="fas fa-clock"></i> Reminders</h2>
+			<p>Reminders need no configuration and are stored in Postgres, so they survive restarts.</p>
+			<ul>
+				<li><code>-remindme &lt;duration&gt; &lt;message&gt;</code> (aliases <code>-remind</code>, <code>-reminder</code>, <code>-rm</code>) — set a reminder. Durations can be combined: <code>45s</code>, <code>10m</code>, <code>2h30m</code>, <code>1d12h</code>, <code>1w</code> (minimum 10 seconds, maximum 365 days). You can have up to 25 pending reminders.</li>
+				<li><code>-reminders</code> (alias <code>-myreminders</code>) — list your pending reminders with their IDs and times.</li>
+				<li><code>-delreminder &lt;id&gt;</code> (aliases <code>-cancelreminder</code>, <code>-rmdel</code>) — cancel one of your reminders. Server administrators can cancel anyone's reminder created in their server.</li>
+			</ul>
+			<p>When a reminder is due, Pulse DMs you a blurple reminder embed. If your DMs are closed, it pings you in the channel where you set it. The old <code>-reminder create|list|cancel</code> subcommands were replaced by these commands.</p>
+		</section>
+
+		<section id="info-fun" class="docs-section">
+			<h2><i class="fas fa-terminal"></i> Custom commands</h2>
+			<p>Custom commands can be defined in the server YAML under <code>custom_commands</code> (a list of <code>{name, action, value}</code> entries: <code>action: 0</code> sends <code>value</code> as a message, <code>action: 1</code> toggles the role with ID <code>value</code>), or managed directly from Discord. Discord-managed commands are stored in the database, so they are live immediately, survive restarts and never rewrite your YAML or its comments. A Discord-managed command overrides a YAML command with the same name. Managing custom commands requires Administrator, Manage Server, access level 100, the server owner or a bot owner.</p>
+			<ul>
+				<li><code>-customcmd add &lt;name&gt; &lt;response&gt;</code> — create a custom command. Names are lowercase letters, numbers, <code>-</code> and <code>_</code> (max 32 characters); built-in Pulse commands and existing names are refused.</li>
+				<li><code>-customcmd edit &lt;name&gt; &lt;new response&gt;</code> — change a custom command's response (works for YAML commands too, as an override).</li>
+				<li><code>-customcmd remove &lt;name&gt;</code> — remove a custom command (aliases <code>delete</code>, <code>del</code>, <code>rm</code>). YAML-defined commands are hidden without editing the YAML.</li>
+				<li><code>-customcmd list</code> — list every custom command with a preview and its source (YAML or Discord), paginated if there are more than 15. Also shown when you run <code>-customcmd</code> alone.</li>
+				<li><code>-customcmd info &lt;name&gt;</code> — show the full response, source, creator and last update (alias <code>show</code>).</li>
+			</ul>
+			<p><code>-customcmd</code> aliases: <code>-cc</code>, <code>-customcmds</code>, <code>-customcommand</code>. Responses never ping <code>@everyone</code>, <code>@here</code> or roles.</p>
+
+			<h2><i class="fas fa-dice"></i> Info &amp; fun commands</h2>
+			<div class="table-responsive"><table class="table docs-table">
+				<thead><tr><th>Command</th><th>Aliases</th><th>What it does</th></tr></thead>
+				<tbody>
+					<tr><td><code>-help [command|category]</code></td><td><code>-commands</code></td><td>Interactive help menu with categories</td></tr>
+					<tr><td><code>-userinfo [member]</code></td><td><code>-ui</code>, <code>-user</code>, <code>-whois</code></td><td>Member details, dates, roles</td></tr>
+					<tr><td><code>-serverinfo</code></td><td><code>-si</code>, <code>-server</code>, <code>-guildinfo</code></td><td>Server overview</td></tr>
+					<tr><td><code>-avatar [member]</code></td><td><code>-av</code>, <code>-pfp</code></td><td>Full-size avatar</td></tr>
+					<tr><td><code>-roleinfo &lt;role&gt;</code></td><td><code>-ri</code></td><td>Role details and permissions</td></tr>
+					<tr><td><code>-channelinfo [channel]</code></td><td><code>-ci</code></td><td>Channel details</td></tr>
+					<tr><td><code>-invite</code></td><td><code>-inv</code>, <code>-addbot</code></td><td>Pulse invite link and dashboard button</td></tr>
+					<tr><td><code>-ping</code></td><td></td><td>Bot latency</td></tr>
+					<tr><td><code>-8ball &lt;question&gt;</code></td><td><code>-eightball</code>, <code>-magic8ball</code></td><td>Magic 8-Ball answer</td></tr>
+					<tr><td><code>-coinflip</code></td><td><code>-flip</code>, <code>-coin</code></td><td>Heads or tails</td></tr>
+					<tr><td><code>-roll [dice]</code></td><td><code>-dice</code></td><td>Dice roll, e.g. <code>2d6</code></td></tr>
+					<tr><td><code>-choose &lt;a | b | c&gt;</code></td><td><code>-pick</code></td><td>Picks one option</td></tr>
+					<tr><td><code>-rps &lt;rock|paper|scissors&gt;</code></td><td></td><td>Rock paper scissors</td></tr>
+					<tr><td><code>-rate &lt;thing&gt;</code></td><td></td><td>Rates something 0–10</td></tr>
+					<tr><td><code>-poll &lt;question&gt; [| option ...]</code></td><td></td><td>Yes/no or multi-option poll</td></tr>
+					<tr><td><code>-remindme &lt;duration&gt; &lt;message&gt;</code></td><td><code>-remind</code>, <code>-reminder</code>, <code>-rm</code></td><td>Set a persistent reminder (see <a href="#reminders">Reminders</a>)</td></tr>
+				</tbody>
+			</table></div>
+		</section>
+
+		<section id="owner" class="docs-section">
+			<h2><i class="fas fa-crown"></i> Owner &amp; self-hosting</h2>
+			<p>Owner commands are limited to <code>OWNER_IDS</code>.</p>
+			<ul>
+				<li><strong><code>-setupsupport [--force]</code></strong> — one-time setup of a Pulse support server: creates roles, categories, channels and welcome/rules/FAQ embeds, then attaches a ready-to-paste config with the new IDs. Asks for confirmation first. Pulse needs Administrator.</li>
+				<li><strong>Guild gate</strong> — <code>-gate status|allow|unallow|list|mode</code>, the dashboard <a href="/dash/admin">Gate</a> page, or the CLI. Modes: <code>whitelist</code> (default), <code>member_count</code>, <code>open</code>.</li>
+				<li><strong><code>-eval &lt;code&gt;</code></strong> (<code>-py</code>, <code>-ev</code>) — evaluate Python with <code>await</code> support; multi-line blocks and fenced <code>```py</code> code work, the last expression is returned, and <code>_</code> holds the previous result. Available names: <code>bot</code>, <code>ctx</code>, <code>guild</code>, <code>channel</code>, <code>author</code>, <code>message</code>, <code>discord</code>, <code>commands</code>, <code>asyncio</code>, <code>db</code>/<code>postgres</code>, <code>redis</code>. Output, return values and tracebacks are redacted of the bot token and secret environment values, and long output is attached as <code>eval-output.txt</code>.</li>
+				<li><strong><code>-sql &lt;query&gt;</code></strong> (<code>-query</code>) — run Postgres queries. <code>SELECT</code>/<code>WITH</code>/<code>SHOW</code>/<code>EXPLAIN</code> show a table (up to 25 rows), other statements show the Postgres status; long output is attached as <code>sql-output.txt</code>. Output is redacted.</li>
+				<li><strong><code>-debug</code></strong> (<code>-sysinfo</code>, <code>-perf</code>) — gateway ping, Python and discord.py versions, uptime, loaded plugins, servers, members, Postgres/Redis health and memory usage.</li>
+				<li><strong><code>-reloadall</code></strong> (<code>-rall</code>) — reload every loaded plugin and report any that failed.</li>
+				<li><strong>Other owner commands</strong> — <code>-guilds</code>, <code>-leaveguild &lt;id&gt;</code>, <code>-load|-unload|-reload &lt;plugin&gt;</code>, <code>-status</code>, <code>-botinfo</code>, <code>-control shutdown</code>, <code>-globaladmins [add|remove &lt;user_id&gt;]</code>.</li>
+			</ul>
+			<h3>CLI (<code>web/manage.py</code>)</h3>
+<pre class="yaml-block small"><code>docker compose exec web ./manage.py add-global-admin &lt;USER_ID&gt;
+docker compose exec web ./manage.py remove-global-admin &lt;USER_ID&gt;
+docker compose exec web ./manage.py list-global-admins
+docker compose exec web ./manage.py whitelist-guild &lt;GUILD_ID&gt;
+docker compose exec web ./manage.py unwhitelist-guild &lt;GUILD_ID&gt;
+docker compose exec web ./manage.py list-whitelisted-guilds</code></pre>
+			<p>Global admins can open and edit any server the bot is in, but cannot change the guild gate or manage other global admins.</p>
+		</section>
+
+		<section id="yaml-notes" class="docs-section">
+			<h2><i class="fas fa-check-circle"></i> YAML &amp; ID notes</h2>
+			<ul>
+				<li>Indent with spaces, never tabs.</li>
+				<li>Keep Discord IDs unquoted so they are integers; quoted IDs are strings and most lookups won't match them.</li>
+				<li>A duplicated key (for example the same role under <code>auto_roles</code> twice) silently keeps only the last value.</li>
+				<li>The dashboard rejects documents that aren't valid YAML, but it doesn't validate keys, so double-check spelling against the Technical example.</li>
+				<li>Changes are picked up by the bot the next time it reads the guild config; no restart is needed.</li>
+			</ul>
+		</section>
+
+		<footer class="docs-footer">Pulse · <a href="/dash">Dashboard</a> · <a href="#examples">Example configs</a></footer>
+	</main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+	<script src="/static/js/docs.js"></script>
+{% endblock %}

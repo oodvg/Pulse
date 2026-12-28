@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block base_body_content %}
+	{% include "extends/navbar.html" %}
+	<div class="app-shell">
+		{% include "extends/sidebar.html" %}
+		<main id="main" class="app-content">
+			<header class="page-header"><div><p class="eyebrow"><a href="/dash">Dashboard</a> <span aria-hidden="true">/</span> <a href="/dash/{{ id }}">Server</a></p><h1>Tickets</h1><p class="lede">Support ticket settings, panel deployment and open tickets.</p></div></header>
+			<div id="ticket-success" class="alert alert-success d-none" role="alert">Ticket settings saved.</div>
+			<div id="ticket-error" class="alert alert-danger d-none" role="alert">Could not save ticket settings.</div>
+			<div id="panel-success" class="alert alert-success d-none" role="alert">Ticket panel deployed.</div>
+			<div id="panel-error" class="alert alert-danger d-none" role="alert">Could not deploy the ticket panel.</div>
+
+			<div class="card app-card mb-4">
+				<div class="card-header">Ticket settings</div>
+				<div class="card-body">
+					<form id="ticket-settings" class="ticket-form">
+						<label class="form-check mb-3">
+							<input class="form-check-input" type="checkbox" name="enabled" {% if settings.enabled %}checked{% endif %}>
+							<span class="form-check-label">Enable tickets</span>
+						</label>
+						<div class="mb-3">
+							<label class="form-label" for="category">Ticket category channel ID</label>
+							<input class="form-control" id="category" name="category" value="{{ settings.category or '' }}">
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="staff_roles">Support/staff role IDs</label>
+							<input class="form-control" id="staff_roles" name="staff_roles" value="{{ staff_roles }}" placeholder="Comma-separated role IDs">
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="log_channel">Transcript/log channel ID</label>
+							<input class="form-control" id="log_channel" name="log_channel" value="{{ settings.log_channel or '' }}">
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="panel_channel">Panel channel ID</label>
+							<input class="form-control" id="panel_channel" name="panel_channel" value="{{ settings.panel_channel or '' }}">
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="max_open_per_user">Open ticket limit per user</label>
+							<input class="form-control" id="max_open_per_user" name="max_open_per_user" type="number" min="1" value="{{ settings.max_open_per_user }}">
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="welcome_message">Welcome message</label>
+							<textarea class="form-control" id="welcome_message" name="welcome_message" rows="3">{{ settings.welcome_message }}</textarea>
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="panel_message">Panel message</label>
+							<textarea class="form-control" id="panel_message" name="panel_message" rows="2">{{ settings.panel_message }}</textarea>
+						</div>
+						<button type="submit" class="btn btn-blurple">Save ticket settings</button>
+						<button type="button" class="btn btn-outline-light" id="deploy-panel">Deploy panel</button>
+					</form>
+				</div>
+			</div>
+
+			<div class="card app-card">
+				<div class="card-header">Open tickets</div>
+				<div class="card-body table-responsive">
+					<table class="table table-hover align-middle">
+						<thead>
+							<tr>
+								<th>ID</th>
+								<th>Channel</th>
+								<th>Opener</th>
+								<th>Claimed by</th>
+								<th>Created</th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for ticket in open_tickets %}
+								<tr>
+									<td>{{ ticket[0] }}</td>
+									<td>{{ ticket[1] }}</td>
+									<td>{{ ticket[2] }}</td>
+									<td>{{ ticket[3] or "Unclaimed" }}</td>
+									<td>{{ ticket[4] }}</td>
+								</tr>
+							{% else %}
+								<tr>
+									<td colspan="5" class="table-empty"><i class="fas fa-ticket" aria-hidden="true"></i> No open tickets for this server.</td>
+								</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</main>
+	</div>
+{% endblock %}
+
+{% block scripts %}
+	<script>
+		const guildId = "{{ id }}";
+		function ticketPayload() {
+			return {
+				enabled: document.querySelector("[name=enabled]").checked,
+				category: document.querySelector("[name=category]").value,
+				staff_roles: document.querySelector("[name=staff_roles]").value,
+				log_channel: document.querySelector("[name=log_channel]").value,
+				panel_channel: document.querySelector("[name=panel_channel]").value,
+				max_open_per_user: document.querySelector("[name=max_open_per_user]").value,
+				welcome_message: document.querySelector("[name=welcome_message]").value,
+				panel_message: document.querySelector("[name=panel_message]").value
+			};
+		}
+		document.getElementById("ticket-settings").addEventListener("submit", async function(event) {
+			event.preventDefault();
+			document.getElementById("ticket-success").classList.add("d-none");
+			document.getElementById("ticket-error").classList.add("d-none");
+			const response = await fetch(`/api/${guildId}/tickets`, {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(ticketPayload())
+			});
+			document.getElementById(response.ok ? "ticket-success" : "ticket-error").classList.remove("d-none");
+		});
+		document.getElementById("deploy-panel").addEventListener("click", async function() {
+			document.getElementById("panel-success").classList.add("d-none");
+			document.getElementById("panel-error").classList.add("d-none");
+			const response = await fetch(`/api/${guildId}/tickets/panel`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ panel_channel: document.querySelector("[name=panel_channel]").value })
+			});
+			document.getElementById(response.ok ? "panel-success" : "panel-error").classList.remove("d-none");
+		});
+	</script>
+{% endblock %}

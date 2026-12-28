@@ -1,0 +1,94 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pulse_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-pulse}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    container_name: pulse_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  bot:
+    build: ./bot
+    container_name: pulse_bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DISCORD_TOKEN: ${DISCORD_TOKEN}
+      OWNER_IDS: ${OWNER_IDS}
+      POSTGRES_DSN: postgres://${POSTGRES_USER:-pulse}:${POSTGRES_PASSWORD:-change_me}@postgres:5432/${POSTGRES_DB:-pulse}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      GATE_MODE: ${GATE_MODE:-whitelist}
+      MIN_MEMBERS: ${MIN_MEMBERS:-50}
+      GUILD_ALLOWLIST: ${GUILD_ALLOWLIST:-}
+      GUILD_DENYLIST: ${GUILD_DENYLIST:-}
+      CAPTAIN_READY_FILE: /tmp/captain-bot-ready
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import pathlib,sys; sys.exit(0 if pathlib.Path('/tmp/captain-bot-ready').exists() else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  web:
+    build: ./web
+    container_name: pulse_web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET}
+      DISCORD_REDIRECT_URI: ${DISCORD_REDIRECT_URI:-http://localhost:6920}
+      DISCORD_BOT_TOKEN: ${DISCORD_TOKEN}
+      OWNER_IDS: ${OWNER_IDS}
+      POSTGRES_DSN: postgres://${POSTGRES_USER:-pulse}:${POSTGRES_PASSWORD:-change_me}@postgres:5432/${POSTGRES_DB:-pulse}
+      GATE_MODE: ${GATE_MODE:-whitelist}
+      GUILD_ALLOWLIST: ${GUILD_ALLOWLIST:-}
+      GUILD_DENYLIST: ${GUILD_DENYLIST:-}
+      MIN_MEMBERS: ${MIN_MEMBERS:-50}
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY}
+      WEB_PORT: 6920
+    ports:
+      - "${WEB_PORT:-6920}:6920"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:6920/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+volumes:
+  postgres_data:
+  redis_data:

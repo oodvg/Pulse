@@ -1,0 +1,14 @@
+oauth2:
+    client_id: 123456789098765432
+    client_secret: replace-me
+    redirect_uri: http://localhost:6920
+    bot_token: replace-me
+
+postgres: postgres://captain:captain@127.0.0.1:5432/captain
+owner_ids: []
+
+semi_public:
+    gate_mode: whitelist
+    guild_allowlist: []
+    guild_denylist: []
+    min_members: 50

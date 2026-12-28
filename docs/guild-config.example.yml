@@ -1,0 +1,384 @@
+# Pulse — Technical reference configuration
+# Every guild-config key Pulse reads, with defaults and allowed values.
+# Replace placeholder IDs with real Discord IDs. Keep IDs unquoted.
+
+# ---------------------------------------------------------------------------
+# YAML & ID rules
+# ---------------------------------------------------------------------------
+# * Indent with spaces only (2 or 4). Tabs are invalid YAML.
+# * Write Discord IDs as bare integers: 111111111111111112, not "111111111111111112".
+#   Most plugins look roles/channels up by integer ID; a quoted ID is a string
+#   and will not match. (ping_mute, nickname_requests, tickets and leveling
+#   accept quoted IDs, but unquoted is always safe.)
+# * Duplicate mapping keys silently overwrite earlier ones, so each role ID can
+#   appear only once under auto_roles and each channel ID only once under logs.
+# * Booleans: true / false. Use null for "no value".
+# * The dashboard only checks that the document parses as YAML; unknown keys are
+#   stored but ignored by the bot.
+
+# Nickname Pulse uses in this server (re-applied every 5 minutes).
+nickname: Pulse
+
+# Dashboard access for users who do NOT have Administrator / Manage Server.
+# 0 = view & edit, 1 = view only. Anyone not listed cannot open the guild.
+web:
+  111111111111111111: 0
+  111111111111111121: 1
+
+# Command permission levels. A member gets the highest level of any listed role
+# they hold; members with no listed role get level 0. Server administrators
+# bypass access control entirely.
+# Required levels: 0 = everyone, 10 = trusted, 90 = moderator, 100 = admin.
+# "everyone" (or "@everyone") targets the @everyone role.
+# overwrites: per-command true/false keyed by the full command name
+# (subcommands included, e.g. "lockdown start", "inf clear").
+access_control:
+  111111111111111112:      # Admin role ID
+    level: 100
+    overwrites: {}
+  111111111111111113:      # Moderator role ID
+    level: 90
+    overwrites:
+      lockdown start: true
+      lockdown end: true
+      "inf clear": false
+  111111111111111122:      # Helper role ID
+    level: 10
+    overwrites: {}
+  everyone:
+    level: 0
+    overwrites:
+      poll: false          # example: disable -poll for everyone
+
+# Infractions (bans, mutes, warns).
+infractions:
+  mute_role: 111111111111111114   # role applied by mutes; deny Send Messages for it
+  ban_purge_days: 7               # 0-7, default 7
+  dm_on_action: true              # DM the user on -warn/-mute/-tempmute/-kick/-ban/-tempban and strike escalations (default true)
+  dm_show_moderator: true         # show the moderator in that DM (default true)
+
+# Channel lockdowns (-lockdown start/end).
+lockdown:
+  locked_role: everyone    # "everyone" or a role ID that loses send_messages
+  whitelist:               # roles that keep talking during a lockdown
+    - 111111111111111112
+    - 111111111111111113
+
+# Logging: channel ID -> list of events posted there.
+# All 27 events:
+#   Moderation: MEMBER_BAN, MEMBER_TEMPBAN, MEMBER_BAN_EXPIRE, MEMBER_UNBAN,
+#               MEMBER_KICK, MEMBER_MUTE, MEMBER_REMUTE, MEMBER_TEMPMUTE,
+#               MEMBER_MUTE_EXPIRE, MEMBER_UNMUTE, MEMBER_WARN
+#   Lockdowns:  LOCKDOWN, LOCKDOWN_TEMP, LOCKDOWN_EXPIRE, LOCKDOWN_CANCEL
+#   Messages:   MESSAGE_EDIT, MESSAGE_DELETE, MESSAGE_BULK_DELETE
+#   Members & server: MEMBER_JOIN, MEMBER_LEAVE, ROLE_CREATE, ROLE_DELETE,
+#               CHANNEL_CREATE, CHANNEL_DELETE, NICKNAME_ADD, NICKNAME_CHANGE,
+#               NICKNAME_REMOVE
+logs:
+  222222222222222221:      # #mod-logs
+    - MEMBER_BAN
+    - MEMBER_TEMPBAN
+    - MEMBER_BAN_EXPIRE
+    - MEMBER_UNBAN
+    - MEMBER_KICK
+    - MEMBER_MUTE
+    - MEMBER_REMUTE
+    - MEMBER_TEMPMUTE
+    - MEMBER_MUTE_EXPIRE
+    - MEMBER_UNMUTE
+    - MEMBER_WARN
+    - LOCKDOWN
+    - LOCKDOWN_TEMP
+    - LOCKDOWN_EXPIRE
+    - LOCKDOWN_CANCEL
+  222222222222222222:      # #server-logs
+    - MESSAGE_EDIT
+    - MESSAGE_DELETE
+    - MESSAGE_BULK_DELETE
+    - MEMBER_JOIN
+    - MEMBER_LEAVE
+    - ROLE_CREATE
+    - ROLE_DELETE
+    - CHANNEL_CREATE
+    - CHANNEL_DELETE
+    - NICKNAME_ADD
+    - NICKNAME_CHANGE
+    - NICKNAME_REMOVE
+
+# ---------------------------------------------------------------------------
+# Auto-moderation
+# Shared keys: enabled (default false), action, duration (seconds, only used
+# when action is 0 ban or 2 mute; null = permanent), ignored_roles,
+# ignored_channels.
+# action: 0 = ban, 1 = kick, 2 = mute, 3 = warn, 4 = do nothing
+# The server owner and bots are never auto-moderated.
+# ---------------------------------------------------------------------------
+anti_spam:                 # count messages within threshold seconds
+  enabled: true
+  action: 2
+  duration: 1800
+  count: 5                 # default 5
+  threshold: 5             # default 5 (seconds)
+  ignored_roles: [111111111111111112, 111111111111111113]
+  ignored_channels: []
+
+anti_ping_spam:            # count user mentions within threshold seconds
+  enabled: true
+  action: 2
+  duration: 1800
+  count: 5
+  threshold: 5
+  ignored_roles: [111111111111111112, 111111111111111113]
+  ignored_channels: []
+
+anti_curse:                # messages containing a blacklisted word
+  enabled: false
+  action: 3
+  duration: null
+  blacklist:
+    - badword1
+    - badword2
+  ignored_roles: [111111111111111112, 111111111111111113]
+  ignored_channels: []
+
+anti_invite:               # Discord invite links
+  enabled: true
+  action: 3
+  duration: null
+  whitelist:               # invite codes allowed through, without discord.gg/
+    - my-partner-server
+  ignored_roles: [111111111111111112, 111111111111111113]
+  ignored_channels: []
+
+# Strikes: every warning (-warn / -addstrike / -strikeadd and auto-mod warns)
+# counts as a strike.
+strikes:
+  enabled: true
+  window_days: 30          # default 30; null or 0 = all-time
+  thresholds:              # action runs when active strikes exactly equal the key
+    3:
+      action: mute         # mute | kick | ban
+      duration: 3600       # seconds, for mute/ban; omit or null = permanent
+    5:
+      action: kick
+    7:
+      action: ban
+      duration: null
+
+# Ping mute: mentioning a member with a protected role temp-mutes the author
+# and reacts M U T E D on the message. Bots and administrators are exempt.
+ping_mute:
+  enabled: true
+  protected_roles:
+    - 111111111111111123
+  duration: 600            # default 600; null or 0 = permanent mute
+  ignore_replies: true     # default true
+  ignored_roles: []
+  ignored_channels: []     # channel or category IDs
+  reason: "Pinged a protected role"
+
+# ---------------------------------------------------------------------------
+# Verification & join filtering
+# ---------------------------------------------------------------------------
+gatekeeper:
+  enabled: false
+  min_age: 604800          # account age (seconds) for the age check, default 7 days
+  checks_for_bypass: 2     # passed checks (avatar set, account old enough) that skip verification; default 2
+  type: 1                  # 0 = agree command (-verify me), 1 = DM captcha
+  action: 0                # 0 = add role on verify, 1 = remove role on verify
+  role: 111111111111111117 # Verified / Unverified role ID
+  extras:                  # captcha only
+    char_length: 6         # default 6
+    noise: 0.4             # default 0.3
+    attempts: 3            # default 3
+
+bot_filter:                # kicks newly joined bots that fail the checks
+  enabled: true
+  require_verification: true   # default true: kick bots without Discord's verified flag
+  min_age: 86400           # minimum bot account age in seconds, default 24h
+  whitelist: []            # bot user IDs that are always allowed
+
+# ---------------------------------------------------------------------------
+# Roles
+# ---------------------------------------------------------------------------
+auto_roles:                # roles given on join
+  111111111111111115:
+    - HUMAN
+  111111111111111116:
+    - BOT
+
+persistent_roles:          # re-applies whitelisted roles when a member rejoins
+  enabled: true
+  whitelist:
+    - 111111111111111114
+
+reaction_roles:            # react on one message to get/remove a role
+  enabled: false
+  channel: 222222222222222224
+  message: 333333333333333331
+  roles:                   # role ID: emoji
+    111111111111111118: "✅"
+    111111111111111124: "🎮"
+
+roles_for_badges:          # roles based on Discord profile badges
+  enabled: false
+  sync_on:
+    - JOIN                 # sync when a member joins
+  flags:                   # public flag bit value: role ID
+    2: 111111111111111125      # Partner (1 staff, 2 partner, 4 hypesquad events, 8 bug hunter,
+    512: 111111111111111126    # Early Supporter; 64/128/256 houses, 16384 bug hunter 2, 131072 verified bot dev)
+
+# ---------------------------------------------------------------------------
+# Community features
+# ---------------------------------------------------------------------------
+starboard:
+  enabled: true
+  emoji: ⭐                # default ⭐
+  required_stars: 3        # default 3
+  channel: 222222222222222223
+  ignored_roles: []
+  ignored_channels: []
+
+nickname_requests:
+  enabled: true
+  review_channel: 222222222222222227
+  staff_roles:             # may Approve/Deny (admins & Manage Nicknames always can)
+    - 111111111111111112
+    - 111111111111111113
+  allowed_roles: []        # empty = anyone may request
+  only_when_disallowed: true   # default true
+  cooldown: 300            # seconds between requests, default 300
+  min_length: 2            # default 2
+  max_length: 32           # default 32 (Discord limit)
+
+tickets:                   # also editable on the dashboard Tickets tab
+  enabled: true
+  category: 444444444444444441
+  staff_roles:
+    - 111111111111111112
+    - 111111111111111113
+  log_channel: 222222222222222225
+  panel_channel: 222222222222222226
+  welcome_message: Thanks for opening a ticket! A staff member will be with you shortly.
+  panel_message: Need help? Click the button below to open a private support ticket.
+  max_open_per_user: 1
+
+leveling:                  # also editable on the dashboard Leveling tab
+  enabled: true
+  xp_min: 15               # default 15
+  xp_max: 25               # default 25
+  cooldown: 60             # seconds between XP gains, default 60
+  ignored_channels: []
+  ignored_roles: []
+  announce_channel: current    # "current", "none", or a channel ID
+  role_rewards:            # level: role ID
+    5: 111111111111111119
+    10: 111111111111111120
+    20: 111111111111111127
+
+# ---------------------------------------------------------------------------
+# Suggestions & self-role panels
+# ---------------------------------------------------------------------------
+# Suggestions board: -suggest posts an embed in `channel` with Upvote/Downvote
+# buttons and staff Approve/Consider/Deny buttons (optional reason via modal).
+# Staff = suggestions.staff_roles, access_control level 90+, Manage Server,
+# Administrator, the server owner or a bot owner. Buttons keep working after
+# restarts. Omit this block (or `channel`) to disable -suggest.
+suggestions:
+  channel: 222222222222222229        # required: channel where suggestions are posted
+  staff_roles:               # optional extra roles allowed to review suggestions
+    - 111111111111111112
+    - 111111111111111113
+  allow_threads: false       # default false; true = create a discussion thread per suggestion
+  dm_author: true            # default true; DM the author when the status changes
+
+# Self-role panels: reusable panel definitions posted with
+# -rolepanel post <panel name>. Panels can also be created directly in Discord
+# with -rolepanel create, no YAML needed. Pulse never grants managed roles,
+# roles with Administrator, or roles at/above its own highest role.
+self_roles:
+  panels:                    # panel name -> definition
+    colors:
+      title: Pick your color         # default: the panel name
+      description: Choose the colors you like.   # optional
+      mode: buttons          # buttons (default) | dropdown
+      single: false          # true = members can hold only one role from this panel
+      roles:                 # up to 25 roles
+        - role_id: 111111111111111129
+          label: Red         # optional, default: the role name
+          emoji: "🔴"       # optional unicode or custom emoji
+          style: danger      # buttons only: primary | secondary | success | danger
+        - role_id: 111111111111111130
+          label: Blue
+          emoji: "🔵"
+          style: primary
+    pronouns:
+      title: Pronouns
+      mode: dropdown
+      max_values: 3          # dropdown: 1 behaves like single: true
+      roles:
+        - role_id: 111111111111111131
+          label: she/her
+          description: Use she/her pronouns   # dropdown only, optional
+        - role_id: 111111111111111132
+          label: he/him
+        - role_id: 111111111111111133
+          label: they/them
+
+
+# ---------------------------------------------------------------------------
+# Honeypot trap channel
+# ---------------------------------------------------------------------------
+# Any non-exempt member who posts in `honeypot.channel` has the message deleted
+# and is softbanned (default), banned, kicked or muted. The action is recorded
+# as an infraction and a detailed alert goes to the log channel.
+# Always exempt: bots, webhooks, the server owner, bot owners, administrators,
+# moderators (access_control level 90+) and members Pulse's top role can't punish.
+# Admins: -honeypot status (alias -hp) and -honeypot setup [#channel].
+# Omit this block (or `channel`) to disable the trap.
+honeypot:
+  channel: 222222222222222230        # required: trap channel ID
+  action: softban            # softban (default) | ban | kick | mute
+  mute_duration: 3600        # seconds when action is mute (default 3600 = 1 hour)
+  delete_message_seconds: 3600   # 0..604800, ban/softban message wipe (default 3600)
+  log_channel: 222222222222222221    # optional; default: first logs channel with moderation events
+  ignored_roles:             # optional extra exempt roles
+    - 111111111111111112
+    - 111111111111111113
+  ignored_users: []          # optional exempt user IDs
+  dm_user: true              # default true; DM the user before acting
+  # dm_message: "Custom DM text. {guild} and {action} are filled in."
+  reason: "Triggered anti-spam honeypot channel"
+
+# Members report a user or message with -report (alias -rep); replying to a
+# message with -report <reason> reports that message. Reports are posted in
+# `reports.channel` with persistent Claim / Resolve / Dismiss buttons.
+# Staff: -reports [open|claimed|resolved|dismissed|all] (-reportqueue), -reportinfo <id> (-repinfo).
+# Staff = reports.staff_roles, access_control level 90+, Manage Messages/Server,
+# Administrator, the server owner and bot owners.
+# Omit this block (or `channel`) to disable reports.
+reports:                   # member reports: -report <@member|user_id|message_link> <reason>
+  channel: 222222222222222231        # staff report queue channel ID (required to enable)
+  staff_roles:             # optional extra roles that may claim, resolve or dismiss reports
+    - 111111111111111112
+    - 111111111111111113
+  ping_staff: false        # ping staff_roles on each new report
+  dm_reporter: true        # DM the reporter when staff resolve or dismiss their report
+  delete_command: true     # delete the member's -report message for privacy (needs Manage Messages)
+  cooldown_seconds: 60     # per-user cooldown between reports
+
+# ---------------------------------------------------------------------------
+# Extras
+# ---------------------------------------------------------------------------
+custom_commands:           # action 0 = send message, 1 = toggle role
+  - name: rules
+    action: 0
+    value: "Please read #rules!"
+  - name: notify
+    action: 1
+    value: 111111111111111128   # role ID to toggle
+
+stat_counters:             # channel ID -> counter shown as the channel name
+  222222222222222228:
+    event: MEMBER_COUNT_CHANGE   # also HUMAN_COUNT_CHANGE, BOT_COUNT_CHANGE,
+    format: "Members: {value}"   # NEWEST_MEMBER, NEWEST_HUMAN, NEWEST_BOT

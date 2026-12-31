@@ -2,7 +2,7 @@
 
 **Pulse** is a continued, modernized version of **Captain** ([captain-discord/captain](https://github.com/captain-discord/captain)), originally licensed under the MIT License (Copyright (c) 2020 JackTEK).
 
-Pulse is a self-hosted Discord moderation bot with a web dashboard. This version carries Captain forward onto Python 3.12, discord.py 2.4+, Flask 3, PostgreSQL, and Redis, and adds a large set of new moderation, community, setup, and owner features. The original Captain logo is not included; the dashboard uses an original Pulse waveform mark and keeps Discord blurple (`#5865F2` / `#7289DA`) as the color theme.
+Pulse is a Discord bot with a web dashboard. This version carries Captain forward onto Python 3.12, discord.py 2.4+, Flask 3, PostgreSQL, and Redis, and adds a large set of new moderation, community, setup, and owner features. The original Captain logo is not included; the dashboard uses an original Pulse waveform mark and keeps Discord blurple (`#5865F2` / `#7289DA`) as the color theme.
 
 See [ATTRIBUTION.md](ATTRIBUTION.md) and [LICENSE](LICENSE).
 
